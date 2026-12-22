@@ -16,7 +16,7 @@ $ErrorActionPreference = 'Stop'
 $devices = @(Get-PnpDevice -PresentOnly)
 $boot = @($devices | Where-Object { $_.InstanceId -like 'USB\VID_4C4A&PID_3442\*' })
 $disk = @($devices | Where-Object { $_.InstanceId -like 'USBSTOR\DISK&VEN_BR27&PROD_UBOOT1.00&REV_1.00\*' })
-$normal = @($devices | Where-Object { $_.InstanceId -match '^USB\\VID_3537&PID_(0575|10C5|10C6|10B8)\\' })
+$normal = @($devices | Where-Object { $_.InstanceId -match '^USB\\VID_3537&PID_(0575|10C5|10C6|10C7|10C8|10B8)\\' })
 $connect = @(Get-Process -Name 'GameSir Connect' -ErrorAction SilentlyContinue |
     Where-Object { $_.Id -ne [int]$env:PANDA_FLASH_PROCESS_ID })
 if ($connect.Count) { throw 'Close GameSir Connect completely before using this tool.' }
