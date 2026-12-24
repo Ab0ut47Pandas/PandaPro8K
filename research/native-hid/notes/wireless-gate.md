@@ -94,7 +94,7 @@ The packet packer has a shared byte budget. More frequent full-state blocks coul
 - Startup copy loops establish the application memory regions. Some copied “data” contains executable callbacks; including those routines exposed the incoming calls to the HID builder.
 - The disassembly's relative-call interpretation was cross-checked against the SDK's ROM `memset` address. The instruction encoding experiment was checked using the vendor assembler and disassembler.
 - All four stock firmware packages decode and rebuild byte for byte when no application edit is applied.
-- Experimental controller package copies were generated for the Key and No_Key variants. Application CRC, application-area CRC, flash-payload CRC, encrypted entry-table CRC, and container-header CRC were recomputed and checked. Each package differs from its stock counterpart in 26 bytes, including the same application-byte change in both flash payloads and the dependent integrity fields.
+- Experimental controller package copies were generated for the Key and No_Key variants. Application CRC, application-area CRC, flash-payload CRC, encoded entry-table CRC, and container-header CRC were recomputed and checked. Each package differs from its stock counterpart in 26 bytes, including the same application-byte change in both flash payloads and the dependent integrity fields.
 - Re-decoding each experimental package extracts the intended experimental application hash. Every non-flash payload remains byte-identical to stock. The installed original package hashes are unchanged.
 - These checks cover the integrity mechanisms we identified. They do not establish authorization/signature acceptance by the updater or bootloader, successful recovery, or runtime correctness.
 

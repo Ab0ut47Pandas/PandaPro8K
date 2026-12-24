@@ -4,7 +4,7 @@ This is an independent project. GameSir did not author or approve these modifica
 
 The native packet decoder follows the public [SDL GameSir HID driver](https://github.com/libsdl-org/SDL/blob/main/src/joystick/hidapi/SDL_hidapi_gamesir.c). That source was used to identify the header, axes, buttons and activation request.
 
-The UFW container and cipher work follows [xsyetopz/gamesir-fw](https://github.com/xsyetopz/gamesir-fw), whose relevant format implementation was published as public-domain code. The offline decoder identifies that source in its header. No vendor updater from that project was run during this investigation.
+The UFW container format work follows [xsyetopz/gamesir-fw](https://github.com/xsyetopz/gamesir-fw), whose relevant format implementation was published as public-domain code. The offline decoder identifies that source in its header. No vendor updater from that project was run during this investigation.
 
 The chip-family references were the [JL703N SDK](https://gitlab.zh-jieli.com/JL-Studio/SoundBox/703N/JL703N_SoundBox_1.0.0) and its pi32v2 / BR27 toolchain and ROM symbols. This isn't GameSir source code. The Studio Ready release includes two original GameSir firmware packages and their two patched copies. The source tree contains patch manifests. Vendor compiler binaries, SDK archives, updater DLLs and complete disassemblies are excluded.
 

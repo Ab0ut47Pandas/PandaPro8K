@@ -10,6 +10,16 @@ Prebuilt versions are attached to releases as `PandaPro8K-tools-v*-win-x64.zip`.
 
 The commands below assume the repository root. In the prebuilt bundle, the Python programs are under `python`, the PowerShell helpers are under `powershell`, and compiled programs are under `bin`.
 
+## PandaPort (`pandaport/`)
+
+Offline builder for native HID firmware candidates. Given stock `_Key`
+packages (and optionally the matching `_No_Key` packages) plus an edits
+file, it validates the containers, locates the HID edit sites by exact
+context pattern, repacks both flash copies, and writes candidate
+packages with delta manifests and a validation report. It refuses
+missing or ambiguous edit sites and never touches hardware. See
+[`pandaport/README.md`](pandaport/README.md).
+
 ## Privacy first
 
 Controller captures can contain identifiers that should not be posted publicly without review:

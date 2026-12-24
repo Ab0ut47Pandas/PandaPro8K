@@ -1,6 +1,6 @@
 """Offline inspection only. Never opens a controller or modifies source firmware.
 
-Container/cipher decoding follows the public-domain gamesir-fw implementation:
+Container-format decoding follows the public-domain gamesir-fw implementation:
 https://github.com/xsyetopz/gamesir-fw/tree/master/crates/gsfw-core/src/formats
 """
 from pathlib import Path
@@ -18,15 +18,15 @@ DEST = Path.cwd() / 'firmware-analysis'
 def crc(data):
     return binascii.crc_hqx(data, 0)
 
-def enc(data, key=65535):
+def enc(data, parameter=65535):
     out = bytearray()
     for value in data:
-        out.append(value ^ (key & 255))
-        key = ((key << 1) ^ (0x1021 if key & 0x8000 else 0)) & 65535
+        out.append(value ^ (parameter & 255))
+        parameter = ((parameter << 1) ^ (0x1021 if parameter & 0x8000 else 0)) & 65535
     return bytes(out)
 
-def sfc(data, key, base=0):
-    return b''.join(enc(data[i:i+32], key ^ (((base+i) >> 2) & 65535)) for i in range(0, len(data), 32))
+def sfc(data, parameter, base=0):
+    return b''.join(enc(data[i:i+32], parameter ^ (((base+i) >> 2) & 65535)) for i in range(0, len(data), 32))
 
 def name(data):
     return data.split(b'\0')[0].decode('ascii', errors='replace')
@@ -64,27 +64,27 @@ def inspect(path):
     # These JL703N configs begin with newlines, unlike the AC695X example.
     # Match a known opening, then independently validate the complete config CRC.
     config_body = data[isd['offset']:isd['offset']+isd['size']]
-    key = None
+    parameter = None
     prefixes = [b'\n'*n+b'[EXTRA_CFG_PARAM]' for n in (14, 9)]
     for prefix in (*prefixes, b'#'*32):
         low = block[0] ^ prefix[0]
         for high in range(256):
-            block_key = (high << 8) | low
-            if not enc(block, block_key).startswith(prefix):
+            block_parameter = (high << 8) | low
+            if not enc(block, block_parameter).startswith(prefix):
                 continue
-            candidate = block_key ^ ((isd['offset'] >> 2) & 65535)
+            candidate = block_parameter ^ ((isd['offset'] >> 2) & 65535)
             if crc(sfc(config_body, candidate, isd['offset'])) == isd['crc']:
-                key = candidate
+                parameter = candidate
                 break
-        if key is not None:
+        if parameter is not None:
             break
-    if key is None and crc(sfc(config_body, 65535, isd['offset'])) == isd['crc']:
-        key = 65535
+    if parameter is None and crc(sfc(config_body, 65535, isd['offset'])) == isd['crc']:
+        parameter = 65535
     out = DEST / path.stem
     out.mkdir(exist_ok=True)
-    result = {'file': path.name, 'sha256': original_hash, 'chip_label': name(head[16:]), 'bytes': len(data), 'header_crc_valid': True, 'entry_table_crc_valid': True, 'chip_key_recovered': key is not None, 'entries': entries}
-    if key is not None:
-        isd_plain = sfc(data[isd['offset']:isd['offset']+isd['size']], key, isd['offset'])
+    result = {'file': path.name, 'sha256': original_hash, 'chip_label': name(head[16:]), 'bytes': len(data), 'header_crc_valid': True, 'entry_table_crc_valid': True, 'package_parameter_derived': parameter is not None, 'entries': entries}
+    if parameter is not None:
+        isd_plain = sfc(data[isd['offset']:isd['offset']+isd['size']], parameter, isd['offset'])
         result['isd_crc_valid'] = crc(isd_plain) == isd['crc']
         if result['isd_crc_valid']:
             (out/'isd_config.ini').write_bytes(isd_plain)
@@ -95,14 +95,14 @@ def inspect(path):
         result['flash_directory'] = top
         app_dir = next((e for e in top if e['name']=='app_dir_head'), None)
         if app_dir:
-            sub = jlfs(flash[app_dir['offset']:], lambda b, at: sfc(b, key, at))
+            sub = jlfs(flash[app_dir['offset']:], lambda b, at: sfc(b, parameter, at))
             result['app_directory'] = sub
             app = next((e for e in sub if e['name']=='app.bin'), None)
             if app:
                 at = app_dir['offset']+app['offset']
                 if at + app['size'] > len(flash):
                     raise ValueError('Application outside stored flash image')
-                plain = sfc(flash[at:at+app['size']], key, app['offset'])
+                plain = sfc(flash[at:at+app['size']], parameter, app['offset'])
                 result['app_crc_valid'] = crc(plain) == app['crc']
                 if result['app_crc_valid']:
                     (out/'app.bin').write_bytes(plain)
@@ -110,7 +110,7 @@ def inspect(path):
                     matches = []
                     for m in re.finditer(rb'[ -~]{5,}', plain):
                         value = m.group()
-                        if re.search(rb'(?i)boot|update|hid|input|mode|key|factory|test|debug|usb|gamepad|1000|8000', value):
+                        if re.search(rb'(?i)boot|update|hid|input|mode|parameter|factory|test|debug|usb|gamepad|1000|8000', value):
                             matches.append({'offset': m.start(), 'text': value.decode('ascii')[:240]})
                     result['app_matching_strings'] = matches
     result['source_hash_unchanged'] = hashlib.sha256(path.read_bytes()).hexdigest() == original_hash

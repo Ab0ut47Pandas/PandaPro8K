@@ -1,7 +1,7 @@
 """Offline-only UFW roundtrip and experimental copy generation.
 
 Recomputes the observed application, area, flash, table, and header CRCs.
-It does not prove authenticity/signature acceptance or produce a tested update.
+It does not prove device acceptance or produce a tested update.
 Never opens a USB device or writes an installed firmware package.
 """
 from pathlib import Path
@@ -11,26 +11,26 @@ import inspect_firmware as decoder
 ROOT=Path(__file__).resolve().parent
 
 
-def package_key(raw, entry, known_plain):
+def package_parameter(raw, entry, known_plain):
     body=raw[entry['offset']:entry['offset']+32]
     low=body[0]^known_plain[0]
     for high in range(256):
-        blockkey=(high<<8)|low
-        if decoder.enc(body,blockkey)==known_plain[:32]:
-            key=blockkey^((entry['offset']>>2)&65535)
-            plain=decoder.sfc(raw[entry['offset']:entry['offset']+entry['size']],key,entry['offset'])
-            if decoder.crc(plain)==entry['crc']:return key
-    raise ValueError('No validated package key')
+        block_parameter=(high<<8)|low
+        if decoder.enc(body,block_parameter)==known_plain[:32]:
+            parameter=block_parameter^((entry['offset']>>2)&65535)
+            plain=decoder.sfc(raw[entry['offset']:entry['offset']+entry['size']],parameter,entry['offset'])
+            if decoder.crc(plain)==entry['crc']:return parameter
+    raise ValueError('No validated package parameter')
 
 
-def patch_flash(raw,key,replacement):
+def patch_flash(raw,parameter,replacement):
     out=bytearray(raw)
     top=decoder.jlfs(raw[32:],lambda b,_:decoder.enc(b))
     base=next(e['offset'] for e in top if e['name']=='app_dir_head')
-    records=decoder.jlfs(raw[base:],lambda b,at:decoder.sfc(b,key,at))
+    records=decoder.jlfs(raw[base:],lambda b,at:decoder.sfc(b,parameter,at))
     area_head=records[0]
     assert area_head['name']=='app_area_head'
-    area=bytearray(decoder.sfc(raw[base:base+area_head['size']],key,0))
+    area=bytearray(decoder.sfc(raw[base:base+area_head['size']],parameter,0))
     assert decoder.crc(area[32:])==area_head['crc']
     app_index=next(i for i,e in enumerate(records) if e['name']=='app.bin')
     app=records[app_index]
@@ -45,8 +45,8 @@ def patch_flash(raw,key,replacement):
     struct.pack_into('<H',area,at,decoder.crc(area[at+2:at+32]))
     struct.pack_into('<H',area,2,decoder.crc(area[32:]))
     struct.pack_into('<H',area,0,decoder.crc(area[2:32]))
-    out[base:base+len(area)]=decoder.sfc(area,key,0)
-    verify=decoder.sfc(out[base:base+len(area)],key,0)
+    out[base:base+len(area)]=decoder.sfc(area,parameter,0)
+    verify=decoder.sfc(out[base:base+len(area)],parameter,0)
     assert decoder.crc(verify[32:])==struct.unpack_from('<H',verify,2)[0]
     assert decoder.crc(verify[2:32])==struct.unpack_from('<H',verify,0)[0]
     assert decoder.crc(verify[at+2:at+32])==struct.unpack_from('<H',verify,at)[0]
@@ -58,13 +58,13 @@ def repack(raw, metadata, replacement=None):
     out=bytearray(raw)
     cfg=next(e for e in metadata['entries'] if e['kind']==0x34)
     known=(ROOT/Path(metadata['file']).stem/'isd_config.ini').read_bytes()
-    key=package_key(raw,cfg,known)
+    parameter=package_parameter(raw,cfg,known)
     for i,entry in enumerate(metadata['entries']):
         if entry['kind'] not in (0,0x20):continue
         off,size=entry['offset'],entry['size']
         old=raw[off:off+size]
         assert decoder.crc(old)==entry['crc']
-        new=patch_flash(old,key,replacement)
+        new=patch_flash(old,parameter,replacement)
         assert len(new)==size
         out[off:off+size]=new
         table_at=64+i*80

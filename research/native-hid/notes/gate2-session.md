@@ -21,7 +21,7 @@ Application byte offset `0xE4E81`: `0x14` to `0x04`, changing the minimum change
 Candidate Key package SHA-256:
 `faee94bd17317f9b26afb1d0d33c8bc2f7980ab50e9a23184bd4c124678f2cd8`
 
-The application change was reproduced in both flash payloads and understood package integrity fields updated. All non-flash payloads were preserved. The vendor library accepted the candidate file and identified the expected model. That file check alone does not establish complete authentication or successful execution.
+The application change was reproduced in both flash payloads and understood package integrity fields updated. All non-flash payloads were preserved. The vendor library accepted the candidate file and identified the expected model. That file check alone does not establish complete device acceptance or successful execution.
 
 ## Recovery and update
 
