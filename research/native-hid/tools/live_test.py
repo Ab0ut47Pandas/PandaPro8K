@@ -42,6 +42,7 @@ class Reader:
         self.presses={name:0 for name in list(BUTTONS)+['Up','Right','Down','Left']}
         self.last_press={name:0.0 for name in self.presses}
         self.last_packet=0.0;self.device=None
+        self.session=0;self.change_count=0
         self.thread=threading.Thread(target=self.run,name='native-hid-read',daemon=True)
 
     def ingest(self,packet,now):
@@ -55,7 +56,9 @@ class Reader:
         with self.lock:
             self.connected=True;self.status='Connected — native HID input is live'
             self.total+=1;self.last_packet=now;self.arrivals.append(now)
-            if self.old_axes is not None and state['axes']!=self.old_axes:self.changes.append(now)
+            if self.old_axes is not None and state['axes']!=self.old_axes:
+                self.changes.append(now)
+                self.change_count+=1
             self.axes=state['axes'];self.old_axes=state['axes'];self.triggers=state['triggers']
             for name in buttons-self.buttons:
                 self.presses[name]+=1;self.last_press[name]=now
@@ -64,8 +67,8 @@ class Reader:
                 while events and events[0]<now-1.0:events.popleft()
 
     def snapshot(self):
-        now=time.perf_counter()
         with self.lock:
+            now=time.perf_counter()
             arrival=[t for t in self.arrivals if t>=now-1]
             changed=[t for t in self.changes if t>=now-1]
             live=self.connected and now-self.last_packet<1
@@ -76,6 +79,8 @@ class Reader:
                         presses=dict(self.presses),last_press=dict(self.last_press),report_hz=rate(arrival),
                         fresh_hz=rate(changed),median_fresh_ms=round(statistics.median(intervals),4) if len(intervals)>=3 else None,
                         total_reports=self.total,unrecognized_reports=self.invalid,device=self.device,
+                        session=self.session,change_count=self.change_count,sample_time=now,
+                        changes_last_second=len(changed),reports_last_second=len(arrival),
                         last_packet_age_seconds=round(now-self.last_packet,3) if self.last_packet else None)
 
     def run(self):
@@ -96,7 +101,12 @@ class Reader:
                 if not event:raise C.WinError(C.get_last_error())
                 ov=hid.OVERLAPPED(hEvent=event);buf=C.create_string_buffer(37)
                 with self.lock:
-                    self.device={'product':info.get('product'),'vid':'3537','pid':'10b8'}
+                    self.device={'product':info.get('product'),'vid':'3537','pid':'10b8',
+                                 'revision':info.get('bcd_device')}
+                    self.session+=1
+                    self.connected=False;self.buttons.clear()
+                    self.presses=dict.fromkeys(self.presses,0)
+                    self.last_press=dict.fromkeys(self.last_press,0.0)
                     self.old_axes=None;self.arrivals.clear();self.changes.clear()
                 while not self.stop.is_set():
                     hid.reset(event);count=hid.W.DWORD()

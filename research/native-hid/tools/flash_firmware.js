@@ -61,10 +61,18 @@ function cString(buffer) {
 }
 
 function main() {
-  const [component, drive, patchedPath, stockPath, action, ...extra] = process.argv.slice(2);
+  const [component, drive, patchedPath, stockPath, ...options] = process.argv.slice(2);
+  const rollback = options[0] === '--rollback-from';
+  const remaining = options.slice(rollback ? 2 : 0);
+  const expected = remaining[0] === '--expect-device' ? remaining[1] : undefined;
+  if (remaining[0] === '--expect-device' && !/^[0-9a-f]{64}$/.test(expected || '')) {
+    throw new Error('Missing recovery identity. Run the check again.');
+  }
+  const [action, ...extra] = remaining.slice(expected ? 2 : 0);
+  const inspect = action === '--inspect' && !rollback && !expected;
   if (!Object.prototype.hasOwnProperty.call(components, component) || !/^[D-Z]$/.test(drive || '') ||
-      !patchedPath || !stockPath || (action !== undefined && action !== '--write') || extra.length) {
-    throw new Error('Usage: flash_firmware.js <controller|receiver> <drive letter> <patched.ufw> <stock.ufw> [--write]');
+      !patchedPath || !stockPath || (action !== undefined && action !== '--write' && !inspect) || extra.length) {
+    throw new Error('Usage: flash_firmware.js <controller|receiver> <drive letter> <patched.ufw> <stock.ufw> [--rollback-from X.Y.Z] [--write]');
   }
   if (process.platform !== 'win32' || process.arch !== 'ia32' ||
       path.basename(process.execPath).toLowerCase() !== 'gamesir connect.exe') {
@@ -72,6 +80,14 @@ function main() {
   }
 
   const { target, version, dualBackup } = components[component];
+  let installed = version;
+  if (rollback) {
+    const match = /^([12])\.(\d)\.(\d)$/.exec(options[1] || '');
+    if (!match || match[1] !== version[0] || Number(match[2] + match[3]) <= Number(version.slice(2))) {
+      throw new Error('Rollback requires an exact newer X.Y.Z version in the same firmware family.');
+    }
+    installed = match[1] + '.' + match[2] + match[3];
+  }
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'patches', `${component}.json`), 'utf8'));
   const firmware = fs.readFileSync(patchedPath);
   if (firmware.length !== manifest.size || sha256(firmware) !== manifest.result_sha256) {
@@ -104,26 +120,45 @@ function main() {
   const fileVendor = Buffer.alloc(4);
   requireSuccess(dll.JL_getUfwPidVid(fileTarget, fileTarget.length, fileVendor, fileVendor.length), 'Checking the package target');
   requireSuccess(dll.JL_getUfwCrc(ref.alloc('short'), ref.alloc('int')), 'Checking the package CRC');
-  if (cString(fileTarget) !== target) throw new Error(`Expected package target ${target}.`);
+  if (cString(fileTarget) !== target || cString(fileVendor) !== version) {
+    throw new Error(`Expected package target ${target} version ${version}.`);
+  }
 
   const recovery = recoveryIdentity(drive);
-  const driveCode = drive.charCodeAt(0);
-  const deviceTarget = Buffer.alloc(16);
-  const deviceVersion = Buffer.alloc(4);
-  const description = Buffer.alloc(64);
-  requireSuccess(dll.JL_queryDevicePidVid(driveCode, deviceTarget, deviceTarget.length, deviceVersion, deviceVersion.length), 'Reading the recovery target');
-  requireSuccess(dll.JL_queryDeviceDesc(driveCode, description, description.length), 'Reading the recovery description');
-  if (cString(deviceTarget) !== target || cString(deviceVersion) !== version ||
-      cString(description).toLowerCase() !== 'br27uboot1.00') {
-    throw new Error(`Expected ${target} version ${version} in BR27 recovery. Found ${cString(deviceTarget)}, ${cString(deviceVersion)}, ${cString(description)}.`);
+  if (!recovery || (expected && expected !== sha256(recovery))) {
+    throw new Error('Recovery device changed. Run the check again.');
   }
-  console.log(`Verified ${target} version ${version} on ${drive}: and the exact patched and stock packages.`);
+  const driveCode = drive.charCodeAt(0);
+  function checkDevice() {
+    const deviceTarget = Buffer.alloc(16);
+    const deviceVersion = Buffer.alloc(4);
+    const description = Buffer.alloc(64);
+    requireSuccess(dll.JL_queryDevicePidVid(driveCode, deviceTarget, deviceTarget.length, deviceVersion, deviceVersion.length), 'Reading the recovery target');
+    requireSuccess(dll.JL_queryDeviceDesc(driveCode, description, description.length), 'Reading the recovery description');
+    if (inspect) {
+      const current = cString(deviceVersion);
+      if (!/^[12]\.\d\d$/.test(current) || current[0] !== version[0] || current < version) {
+        throw new Error('Unknown or older source version. Installation stopped.');
+      }
+      installed = current;
+    }
+    if (cString(deviceTarget) !== target || cString(deviceVersion) !== installed ||
+        cString(description).toLowerCase() !== 'br27uboot1.00') {
+      throw new Error(`Expected ${target} version ${installed} in BR27 recovery. Found ${cString(deviceTarget)}, ${cString(deviceVersion)}, ${cString(description)}.`);
+    }
+  }
+  checkDevice();
+  if (inspect) {
+    console.log('PANDA_CHECK ' + JSON.stringify({target, installed, version, identity: sha256(recovery)}));
+  }
+  console.log(`Verified ${target} on ${drive}: installed ${installed}, destination ${version}, exact patched and stock packages.`);
   if (action !== '--write') {
     console.log('Preflight complete. No firmware was written.');
     return;
   }
 
   if (recoveryIdentity(drive) !== recovery) throw new Error('The recovery device changed during preflight.');
+  checkDevice();
   requireSuccess(dll.JL_setDualBackupBurning(dualBackup), 'Setting the GameSir update mode');
   fs.writeSync(1, 'EXPERIMENTAL FLASH STARTING. Leave the target connected until the updater returns.\n');
   const result = dll.JL_upgradeDevice(driveCode, false, true, null);

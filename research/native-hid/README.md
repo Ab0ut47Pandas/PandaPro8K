@@ -6,6 +6,11 @@ On my G7 Pro 8K PC/Aimlabs controller, native HID now produces about 4,000 fresh
 
 These results are from one controller and one receiver, tested on October 21, 2026. I'd like other people to review the changes. I don't have enough testing to call this safe for everyone's hardware.
 
+> [!WARNING]
+> [Studio Ready with the four firmware files](../../README.md) is experimental. Flashing can disable a device. The CLI rollback was tested on one pair. Studio’s write flow was simulated.
+
+**December 24 update.** The results below apply to patched 2.2.9 and 1.3.5. [PandaPro8K Studio](studio/README.md) can measure native HID input and check GameSir Connect packages on Windows. The [2.4.2 and 1.4.2 port](studio/PORT.md) is an offline experiment for the No_Key files only. Connect used Key files on the test pair. Do not flash the research files or use the older flashing guide for these versions.
+
 ## What we measured
 
 | Connection and firmware state | Fresh stick updates during movement | Median interval |
@@ -44,7 +49,7 @@ The final controller package differs from stock by 32 bytes and the receiver pac
 - [Earlier research notes](notes/README.md)
 - [Capture index](evidence/capture-index.json)
 
-The patches are small XOR deltas, not complete GameSir firmware files. You supply the exact stock packages from GameSir Connect. The patcher checks the whole input file, applies the delta to a copy, then checks that the result matches the exact image we tested. It refuses other versions and existing output files.
+The command-line workflow uses the small XOR deltas in this source tree. Use the matching originals from the Ready ZIP or GameSir Connect. The patcher checks the whole input file, applies the delta to a copy, then checks that the result matches the exact image we tested. It refuses other versions and existing output files.
 
 From this directory, with Python 3.10 or newer:
 
@@ -59,7 +64,7 @@ py -3 tools/patch_firmware.py apply receiver "C:\path\to\GS_G7_Pro_CE_DG_V135_Ke
 
 To proceed with a hardware update, follow the [experimental flashing guide](docs/flashing.md). It starts with a read-only preflight for each device.
 
-The release includes the tools and a separate ZIP of sanitized input recordings. Controller serials, Windows device paths and USB topology were removed. The timestamps and input payloads in those recordings are unchanged.
+The [October research release](https://github.com/Ab0ut47Pandas/PandaPro8K/releases/tag/native-hid-research-2026-10-21) includes the tools and a separate ZIP of sanitized input recordings. Controller serials, Windows device paths and USB topology were removed. The timestamps and input payloads in those recordings are unchanged.
 
 ## What still needs testing
 
@@ -71,4 +76,4 @@ The captures contain tens of thousands of distinct axis output codes. That doesn
 
 For now, this is firmware research with a working result on my hardware. Review it before flashing it, and don't use these packages on a regular G7 Pro, another edition with a different firmware target, or a different controller.
 
-The code written for this project is covered by the repository's MIT license. GameSir firmware and vendor tools aren't included. [Sources and attribution](NOTICE.md).
+The code written for this project is covered by the repository's MIT license. The Ready ZIP includes GameSir firmware. The vendor updater requires a separate Connect installation. [Sources and attribution](NOTICE.md).

@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "id": "controller",
+  "component": "controller",
+  "base_version": "2.4.2",
+  "status": "OFFLINE ONLY - NOT FLASHED OR HARDWARE TESTED",
+  "source_name": "GS_G7_Pro_CE_DV_V242_No_Key.ufw",
+  "size": 2192704,
+  "source_sha256": "dbafef51e9d617f00865c811354536e4f9157a163826fae10ce0c54b4d156400",
+  "result_sha256": "16e519c80c281ec155465bdcaca7537f010c475713ae3a14368bbe1b3f07de56",
+  "changed_package_bytes": 32,
+  "changes": [
+    {
+      "offset": 0,
+      "xor": "e75a825f"
+    },
+    {
+      "offset": 68,
+      "xor": "dbab"
+    },
+    {
+      "offset": 548,
+      "xor": "572e"
+    },
+    {
+      "offset": 5152,
+      "xor": "3ab076c3"
+    },
+    {
+      "offset": 5184,
+      "xor": "e3361b0d"
+    },
+    {
+      "offset": 166048,
+      "xor": "01f8f5"
+    },
+    {
+      "offset": 949741,
+      "xor": "10"
+    },
+    {
+      "offset": 1200224,
+      "xor": "3ab076c3"
+    },
+    {
+      "offset": 1200256,
+      "xor": "e3361b0d"
+    },
+    {
+      "offset": 1361120,
+      "xor": "01f8f5"
+    },
+    {
+      "offset": 2144813,
+      "xor": "10"
+    }
+  ]
+}

@@ -8,12 +8,13 @@ import sys
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('component', choices=('controller', 'receiver'))
     parser.add_argument('--drive', required=True, help='Recovery drive letter shown by Windows')
     parser.add_argument('--patched', required=True, type=Path, help='Exact patched UFW')
     parser.add_argument('--stock', required=True, type=Path, help='Saved original UFW')
     parser.add_argument('--connect-dir', type=Path, help='GameSir Connect installation directory')
+    parser.add_argument('--rollback-from', help='Exact newer installed version (X.Y.Z). Default: same version only.')
     parser.add_argument('--write', action='store_true', help='Flash after all checks. Default: preflight only.')
     args = parser.parse_args()
 
@@ -29,6 +30,8 @@ def main():
 
     script = Path(__file__).resolve().with_suffix('.js')
     command = [str(executable), str(script), args.component, drive, str(args.patched.resolve()), str(args.stock.resolve())]
+    if args.rollback_from is not None:
+        command.extend(['--rollback-from', args.rollback_from])
     if args.write:
         command.append('--write')
     environment = dict(os.environ, ELECTRON_RUN_AS_NODE='1')

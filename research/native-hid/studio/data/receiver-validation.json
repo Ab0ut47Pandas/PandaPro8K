@@ -1,0 +1,32 @@
+{
+  "mode_11_handler": "0x6005240",
+  "native_reachable_instructions": 86,
+  "hat_entries": 15,
+  "report_base_preserved": true,
+  "fast_axes_offset": "0x62",
+  "trigger_offset": "0x237",
+  "axis_vectors_passed": 1625,
+  "source_app_sha256": "7ee265462d0cf55a30f07696182a27ad911b2aaba4300522eeadab92273eb2be",
+  "result_app_sha256": "cfa01671db0868c2af7132721fbadca957572b01d27f8237ae7c0f0598d0b758",
+  "app_bytes_changed": 21,
+  "edits": [
+    {
+      "runtime": "0x6001650",
+      "offset": "0x1550",
+      "before": "4021",
+      "after": "4020"
+    },
+    {
+      "runtime": "0x60058ac",
+      "offset": "0x57ac",
+      "before": "01e1376205f140651a43da481a42da471a45da4a1a44da491a47da4c1a46da4b1a49da4e1a48da4d",
+      "after": "01e1376203e162603a60da48a2a8da473a61da4aa2a8da493a62da4ca2a8da4b3a63da4ea2a8da4d"
+    }
+  ],
+  "source_file": "GS_G7_Pro_CE_DG_V142_No_Key.ufw",
+  "source_sha256": "04b3a0362cd4b96619840c9627c686220f53654611974c32fb117fddcf6836f0",
+  "result_sha256": "e1fa277b641a04619dac3ab501976aa1b2de4b2fc34cde641cfd6687f8126ce4",
+  "verified_matching_app_copies": 2,
+  "exact_reversal": true,
+  "hardware_tested": false
+}

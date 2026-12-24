@@ -1,0 +1,136 @@
+{
+  "controller": {
+    "stock Key": {
+      "sha256": "df349e29366f13a6d2e6d366cd9d6fcf14d80f4b902f31e878564eaf11e07466",
+      "size": 2192704,
+      "fileLoad": 0,
+      "metadata": 0,
+      "checksums": 0,
+      "pid": "GS_G7_Pro_CE_DV",
+      "version": "2.42",
+      "crc16": "0da5",
+      "crc32": "bcf0b14e",
+      "connectCrc": "da5--430f4eb2",
+      "parsed": true
+    },
+    "stock No_Key": {
+      "sha256": "dbafef51e9d617f00865c811354536e4f9157a163826fae10ce0c54b4d156400",
+      "size": 2192704,
+      "fileLoad": 0,
+      "metadata": 0,
+      "checksums": 0,
+      "pid": "GS_G7_Pro_CE_DV",
+      "version": "2.42",
+      "crc16": "40b7",
+      "crc32": "138089da",
+      "connectCrc": "40b7-138089da",
+      "parsed": true
+    },
+    "experimental No_Key": {
+      "sha256": "16e519c80c281ec155465bdcaca7537f010c475713ae3a14368bbe1b3f07de56",
+      "size": 2192704,
+      "fileLoad": 0,
+      "metadata": 0,
+      "checksums": 0,
+      "pid": "GS_G7_Pro_CE_DV",
+      "version": "2.42",
+      "crc16": "40b7",
+      "crc32": "138089da",
+      "connectCrc": "40b7-138089da",
+      "parsed": true
+    },
+    "previous stock Key": {
+      "sha256": "4d2982df76d92f0ef7564a98005c8b01c25e0c9d1f995becbe1afe72e55882c4",
+      "size": 2178368,
+      "fileLoad": 0,
+      "metadata": 0,
+      "checksums": 0,
+      "pid": "GS_G7_Pro_CE_DV",
+      "version": "2.29",
+      "crc16": "52c9",
+      "crc32": "ba492fa6",
+      "connectCrc": "52c9--45b6d05a",
+      "parsed": true
+    },
+    "previous tested Key": {
+      "sha256": "201e5418b434a8eb21b5b8802c757ee26a6c66c912e03f864f42471cdc0550f7",
+      "size": 2178368,
+      "fileLoad": 0,
+      "metadata": 0,
+      "checksums": 0,
+      "pid": "GS_G7_Pro_CE_DV",
+      "version": "2.29",
+      "crc16": "52c9",
+      "crc32": "ba492fa6",
+      "connectCrc": "52c9--45b6d05a",
+      "parsed": true
+    }
+  },
+  "receiver": {
+    "stock Key": {
+      "sha256": "1e9948c8d84e4235f36cb5f6a5c12e337a05b9e4fe523577ae782b7f49887a9f",
+      "size": 1481440,
+      "fileLoad": 0,
+      "metadata": 0,
+      "checksums": 0,
+      "pid": "GS_G7_Pro_CE_DG",
+      "version": "1.42",
+      "crc16": "2e4c",
+      "crc32": "fccf2591",
+      "connectCrc": "2e4c--330da6f",
+      "parsed": true
+    },
+    "stock No_Key": {
+      "sha256": "04b3a0362cd4b96619840c9627c686220f53654611974c32fb117fddcf6836f0",
+      "size": 1481440,
+      "fileLoad": 0,
+      "metadata": 0,
+      "checksums": 0,
+      "pid": "GS_G7_Pro_CE_DG",
+      "version": "1.42",
+      "crc16": "6800",
+      "crc32": "49c2720f",
+      "connectCrc": "6800-49c2720f",
+      "parsed": true
+    },
+    "experimental No_Key": {
+      "sha256": "e1fa277b641a04619dac3ab501976aa1b2de4b2fc34cde641cfd6687f8126ce4",
+      "size": 1481440,
+      "fileLoad": 0,
+      "metadata": 0,
+      "checksums": 0,
+      "pid": "GS_G7_Pro_CE_DG",
+      "version": "1.42",
+      "crc16": "6800",
+      "crc32": "49c2720f",
+      "connectCrc": "6800-49c2720f",
+      "parsed": true
+    },
+    "previous stock Key": {
+      "sha256": "439e185b5e4dc3cf62e359aca82775a878bae9af7a05ce0c904588561c6d262a",
+      "size": 1851328,
+      "fileLoad": 0,
+      "metadata": 0,
+      "checksums": 0,
+      "pid": "GS_G7_Pro_CE_DG",
+      "version": "1.35",
+      "crc16": "ec4f",
+      "crc32": "42ffa518",
+      "connectCrc": "-13b1-42ffa518",
+      "parsed": true
+    },
+    "previous tested Key": {
+      "sha256": "26e7e593fcfabc3c86f98e5888c61a3e6cac38e6d477c5b70b9abb9b61e55767",
+      "size": 1851328,
+      "fileLoad": 0,
+      "metadata": 0,
+      "checksums": 0,
+      "pid": "GS_G7_Pro_CE_DG",
+      "version": "1.35",
+      "crc16": "ec4f",
+      "crc32": "42ffa518",
+      "connectCrc": "-13b1-42ffa518",
+      "parsed": true
+    }
+  }
+}

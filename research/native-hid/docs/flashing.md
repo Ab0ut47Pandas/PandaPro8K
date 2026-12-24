@@ -2,7 +2,7 @@
 
 > [!WARNING]
 > **Experimental firmware. A failed flash can leave the controller or receiver unusable.** The firmware was tested on one G7 Pro 8K PC Aimlabs controller and its receiver. Returning the patched hardware to stock has not been tested. Read the [recovery notes](recovery.md) before proceeding.
-> The reusable flashing helper follows the updater sequence used in that test. It has passed offline checks and has yet to be used for a physical flash.
+> We used this helper with GameSir Connect 1.17.12 to roll back one controller from 2.4.2 and its receiver from 1.4.2. Read the [rollback procedure](#rollback-from-a-newer-version) before using a newer starting version.
 
 ## Prepare the files on Windows
 
@@ -16,6 +16,19 @@ py -3 tools/patch_firmware.py apply receiver stock/GS_G7_Pro_CE_DG_V135_Key.ufw 
 ```
 
 The two commands create files only. The receiver step is for wireless use. You can stop after verifying the controller over USB if you only play wired.
+
+## Rollback from a newer version
+
+Use the same recovery sequence and exact older packages below. Record the installed versions before entering recovery. Add the matching option to **both** the preflight and write commands for each component.
+
+| Component | Tested starting version | Additional option | Patched destination |
+| --- | --- | --- | --- |
+| Controller | 2.4.2 | `--rollback-from 2.4.2` | 2.2.9 |
+| Receiver | 1.4.2 | `--rollback-from 1.4.2` | 1.3.5 |
+
+The helper checks the installed version and the destination separately. For these tests, the updater displayed 2.42 → 2.29 and 1.42 → 1.35. Without the option it requires the device to already report the destination version. Only use the exact version you verified. Never round, truncate or substitute a version.
+
+Other starting versions are untested. The option accepts a newer X.Y.Z release in the same family, with one digit per field. A successful preflight cannot guarantee bootloader or settings compatibility. Stop on any mismatch or vendor refusal. Test the controller over USB before connecting the receiver.
 
 ## Flash the controller
 

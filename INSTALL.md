@@ -1,4 +1,6 @@
-# Installing Panda Pro 8K
+# Installing the legacy Panda Pro 8K bridge
+
+**Looking for the experimental firmware installer?** [Use Studio Ready instead](README.md#install-or-roll-back). This guide only covers the [virtual controller bridge](BRIDGE.md).
 
 These instructions are for the GameSir G7 Pro 8K PC/Aimlabs controller on Windows 11 x64. The current build recognizes `3537:10C5` over USB and `3537:10C6` through the 2.4 GHz dongle.
 
@@ -24,7 +26,7 @@ The bridge reads those four controls from GameSir's enhanced HID report. Assigni
 
 ## 3. Install the release
 
-1. Download the newest `PandaPro8K-v*-win-x64.zip` from [GitHub Releases](https://github.com/Ab0ut47Pandas/PandaPro8K/releases).
+1. Download [PandaPro8K-v0.4.3-win-x64.zip](https://github.com/Ab0ut47Pandas/PandaPro8K/releases/download/v0.4.3/PandaPro8K-v0.4.3-win-x64.zip).
 2. Open the ZIP's Properties. If Windows shows an **Unblock** checkbox, select it and choose **Apply**.
 3. Extract the complete ZIP. Do not run files from inside the archive.
 4. In the extracted folder, right-click `Install.ps1` and choose **Run with PowerShell**.

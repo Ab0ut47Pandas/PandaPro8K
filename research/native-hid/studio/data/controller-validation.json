@@ -1,0 +1,30 @@
+{
+  "mode_11_handler": "0x602746c",
+  "timer_counter": "0x10aff0 + 0x138",
+  "timer_increment": 2,
+  "wired_counter": "0x10aff0 + 0x2180",
+  "wired_counter_caller": "0x11fffc",
+  "source_app_sha256": "1aec69495ef84707e006690eaa1302845289f74cdb10064739a46da97c807f8a",
+  "result_app_sha256": "53702bd702df67e1cfa717dbfa3de2c24064e5f635d0aea0c2b3e66d506865b5",
+  "app_bytes_changed": 4,
+  "edits": [
+    {
+      "runtime": "0x10915a",
+      "offset": "0xe68ca",
+      "before": "81f91314",
+      "after": "81f91304"
+    },
+    {
+      "runtime": "0x6027480",
+      "offset": "0x27380",
+      "before": "01f8f500",
+      "after": "00000000"
+    }
+  ],
+  "source_file": "GS_G7_Pro_CE_DV_V242_No_Key.ufw",
+  "source_sha256": "dbafef51e9d617f00865c811354536e4f9157a163826fae10ce0c54b4d156400",
+  "result_sha256": "16e519c80c281ec155465bdcaca7537f010c475713ae3a14368bbe1b3f07de56",
+  "verified_matching_app_copies": 2,
+  "exact_reversal": true,
+  "hardware_tested": false
+}

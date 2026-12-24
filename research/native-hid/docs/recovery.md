@@ -36,7 +36,9 @@ If Windows offers to format a recovery drive, **cancel**. It isn't an ordinary s
 
 We preserved and hash-checked the original stock packages. The vendor file validator accepted the stock receiver package. Both devices entered recovery, accepted the modified images and booted back into normal operation. The receiver paired again without a manual re-pair, then passed another cold reconnection test.
 
-We have **not** reflashed stock after these changes, tested a downgrade to an older release, interrupted a flash, or recovered a deliberately broken image. There is no tested one-click restore. The [experimental flashing guide](flashing.md) includes a reusable helper for the patched images and documents its test limits.
+On December 24, 2026 we restored the tested patched images from stock controller 2.4.2 and receiver 1.4.2 using GameSir Connect 1.17.12 on this pair. Both devices booted. Profile 1 matched all 1,070 saved bytes. Native HID averaged 3,999.6 wired and 3,976.4 wireless stick changes per second over 12 and 13 active one-second intervals respectively (at least 3,500 changes per interval). Both triggers reached full scale and all four extra buttons registered separately on each connection.
+
+The [rollback procedure](flashing.md#rollback-from-a-newer-version) covers that specific downgrade. Restoring factory stock through this helper, recovering from an interrupted write and downgrading from other releases remain unverified.
 
 A version number alone won't identify the modified firmware. Controller 2.2.9 and receiver 1.3.5 remain the reported labels. For review and restoration, use the complete file hashes.
 
