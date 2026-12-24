@@ -11,6 +11,10 @@
 
 Studio puts the G7 Pro 8K’s native HID firmware installer and input tester in one app. On our test pair we measured about **4,000 stick changes per second** over USB and wireless. Steam Input could bind all four extra buttons independently. No bridge, HidHide or virtual controller is required.
 
+## Scope
+
+PandaPro8K modifies firmware for a controller and receiver the user owns, to restore native HID stick-update performance while retaining independent extra buttons in Steam Input. The GameSir UFW container parameter is derived in memory from the package’s known configuration prefix solely to decode and repack that device’s firmware; parameter values are not stored or published. This is device interoperability and container-format work. It does not involve an attack on widely used cryptography, secure communications, or any third-party system or service.
+
 ## Start here
 
 1. Download **Studio Ready** above. Extract the whole ZIP. Keep the `Firmware` folder beside `PandaPro8K-Studio.exe`. The green **Code** button downloads the source tree only.
