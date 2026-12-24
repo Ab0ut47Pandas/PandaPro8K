@@ -12,7 +12,7 @@ All four container headers and entry tables were successfully decoded using the 
 
 Each container has ten entries, including `flash.bin`, `flash2.bin`, `isd_config.ini`, `uboot.version`, and OTA/update components. Controller packages are 2,178,368 bytes each; receiver packages are 1,851,328 bytes each.
 
-The configuration and main application have now been decoded from **all four packages**. Both configuration CRCs and application CRCs validate in every package. The original decoder assumed that the configuration began with 32 `#` characters. These configurations instead begin with newlines followed by `[EXTRA_CFG_PARAM]`; correcting that assumption allowed recovery of the package cipher keys and extraction of `app.bin`.
+The configuration and main application have now been decoded from **all four packages**. Both configuration CRCs and application CRCs validate in every package. The original decoder assumed that the configuration began with 32 `#` characters. These configurations instead begin with newlines followed by `[EXTRA_CFG_PARAM]`; correcting that assumption allowed the package parameters to be derived from the known configuration prefix and `app.bin` to be extracted.
 
 For each component, the `_Key` and `_No_Key` packages produce byte-identical application binaries:
 
@@ -63,4 +63,4 @@ The user-facing analysis files are in `gamesir-firmware-research/` beside this r
 - `controller-2.2.9-isd_config.ini` and `receiver-1.3.5-isd_config.ini`: decoded configurations.
 - `inspection.json`: package metadata, validated CRC results, hashes, directory entries, and selected application strings.
 
-Working materials remain in `work/gamesir_firmware_inspection/`. The source references are `reference/ufw.rs` and `reference/cipher.rs` from gamesir-fw; the device flasher from that project was not run.
+Working materials remain in `work/gamesir_firmware_inspection/`. The source references are the container-format modules from gamesir-fw; the device flasher from that project was not run.

@@ -61,6 +61,6 @@ That file acceptance isn't a guarantee for other units. A matching file hash als
 
 The reported versions remain controller 2.2.9 and receiver 1.3.5. USB identities remain `3537:10C5` for wired XInput, `3537:10C6` for receiver XInput and `3537:10B8` for native HID.
 
-We didn't disable target/model checks, change the USB PID, add a signing bypass or edit the installed GameSir application. `_No_Key` package names don't establish that arbitrary unsigned images are accepted. The published patches require the exact `_Key` sources above.
+We didn't disable target/model checks, change the USB PID, or edit the installed GameSir application. `_No_Key` package names don't establish that arbitrary images are accepted. The published patches require the exact `_Key` sources above.
 
 The base packages came from GameSir Connect 1.16.7. These are not claimed to be GameSir's separate tournament firmware. Reported version equality alone cannot prove two different package variants contain the same code.

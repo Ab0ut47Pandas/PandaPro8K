@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "id": "controller-242-key",
+  "component": "controller",
+  "base_version": "2.4.2",
+  "status": "Hardware-tested on one pair 2026-12-24; verify hashes before use",
+  "source_name": "GS_G7_Pro_CE_DV_V242_Key.ufw",
+  "size": 2192704,
+  "source_sha256": "df349e29366f13a6d2e6d366cd9d6fcf14d80f4b902f31e878564eaf11e07466",
+  "result_sha256": "26e68401108aab40a32f3c4d50f94906c207a55a24e98b4cfce33db44a2973ce",
+  "changed_package_bytes": 32,
+  "changes": [
+    {
+      "offset": 0,
+      "xor": "e75a825f"
+    },
+    {
+      "offset": 68,
+      "xor": "dbab"
+    },
+    {
+      "offset": 548,
+      "xor": "572e"
+    },
+    {
+      "offset": 5152,
+      "xor": "3ab076c3"
+    },
+    {
+      "offset": 5184,
+      "xor": "e3361b0d"
+    },
+    {
+      "offset": 166048,
+      "xor": "01f8f5"
+    },
+    {
+      "offset": 949741,
+      "xor": "10"
+    },
+    {
+      "offset": 1200224,
+      "xor": "3ab076c3"
+    },
+    {
+      "offset": 1200256,
+      "xor": "e3361b0d"
+    },
+    {
+      "offset": 1361120,
+      "xor": "01f8f5"
+    },
+    {
+      "offset": 2144813,
+      "xor": "10"
+    }
+  ]
+}
