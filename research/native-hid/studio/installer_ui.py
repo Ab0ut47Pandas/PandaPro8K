@@ -69,6 +69,8 @@ class Installer:
 
     @property
     def target(self):
+        if self.mode == "archived":
+            return install.ARCHIVED[self.kind][0]
         return install.TARGETS[self.kind][int(self.mode != "previous")]
 
     @property
@@ -186,8 +188,8 @@ class Installer:
         if problem:
             self.say(problem[:150], AMBER)
         elif build:
-            self.say("Experimental firmware can disable your device. Only listed versions have rollback "
-                     "packages. Check Backup & restore before continuing.", AMBER)
+            self.say("A failed write can disable your device. Studio looks for your original firmware on "
+                     "this PC and warns you before writing if it cannot verify a match.", AMBER)
         else:
             self.say("Choose the folder containing both exact files. Keep the original filenames. "
                      "Research exports cannot be installed.", AMBER)
@@ -215,8 +217,8 @@ class Installer:
         ]:
             self.line(title, GREEN, True, pad=(3, 0), size=15)
             self.line(detail, pad=(0, 4))
-        self.say("If you need the exact original firmware, check Backup & restore first. An unlisted older "
-                 "version cannot be restored by Studio. Recovery after an interrupted write is unproven.", AMBER)
+        self.say("Studio searches this PC for the matching original. Check the backup result before "
+                 "writing. Studio cannot copy firmware off the device.", AMBER)
         self.actions("Back to installer", self.choose)
 
     def backups(self, kind=None, version=None, message=""):
@@ -227,16 +229,16 @@ class Installer:
         detected = monitor.transport(live)[1] if live["connected"] else None
         if not kind:
             kind = next((k for k, versions in install.TARGETS.items() if detected in versions), self.kind)
-        versions = install.TARGETS[kind]
-        version = version or (detected if detected in versions else versions[1])
+        versions = install.restore_versions(kind)
+        version = version or (detected if detected in versions else versions[-1])
         self.kind = kind
-        self.mode = "current" if version == versions[1] else "previous"
+        self.mode = ("previous", "archived", "current")[versions.index(version)]
         self.screen("backups", 0, "Backup & restore",
                     "Save verified packages from this PC. The device reports a version only. "
                     "It cannot export installed firmware, profiles or calibration through this updater.")
         self.destination.configure(text=self.component + "\n" + version + "  ·  Packages")
         self.options(COMPONENTS.items(), kind, lambda k: self.backups(k))
-        self.options([(v, v + ("   Rollback" if v == versions[0] else "") +
+        self.options([(v, v + ("   Stock only" if v == versions[1] else "   Rollback" if v == versions[0] else "") +
                        ("   Detected" if v == detected else "")) for v in reversed(versions)],
                      version, lambda v: self.backups(kind, v))
         row = box(self.content)
@@ -261,7 +263,10 @@ class Installer:
                             lambda build=b: self.restore(build))
             action.configure(pady=3)
             action.pack(side="right")
-        if not saved:
+        if not saved and self.mode == "archived":
+            self.line("Original from Connect 1.17.7. Choose Locate originals to select its folder. "
+                      "Studio also searches for it automatically when upgrading this version.")
+        elif not saved:
             self.line("No backup for this version yet. Choose Save packages to search the app and GameSir Connect.")
         elif version == versions[0] and len(saved) == 1 and saved[0].stock:
             button(self.content, "Build HID rollback copy…",
@@ -399,8 +404,8 @@ class Installer:
         self.drive_hint = self.line("Looking for the BR27 recovery drive…", BLUE, True, pad=(12, 0))
         self.next_probe = 0
         self.actions("Check device  →", lambda: self.start("inspect"), self.prepare)
-        self.say(problem or "Once the drive appears, select Check device. Studio reads the model and version "
-                 "and saves verified packages on this PC. This step cannot write firmware.", AMBER if problem else BLUE)
+        self.say(problem or "Select Check device to read the model and search for its original in Studio, "
+                 "GameSir Connect, Downloads, Desktop and Documents. No firmware is written.", AMBER if problem else BLUE)
 
     def probe_drive(self, screen):
         # Only enumerate Windows devices. No updater, firmware load or automatic preflight.
@@ -441,7 +446,13 @@ class Installer:
         self.line(f"{self.component}    ·    {model}    ·    Drive {check.drive}:", BLUE, True)
         self.line(f"{check.source}    →    {self.version}", GREEN, True, size=22)
         if check.untested_upgrade:
-            self.line(f"Untested upgrade from {check.source}. Studio cannot back up or restore {check.source}.",
+            if check.source_saved:
+                note = "Original verified. Stock restore is untested."
+            elif check.unverified_sha256:
+                note = "Filename match only. No verified rollback."
+            else:
+                note = f"No verified original found. Studio cannot restore {check.source}."
+            self.line(f"Untested upgrade from {check.source}. " + note,
                       AMBER, True).configure(bg=WARM, padx=10, pady=7)
         else:
             self.line("This removes the HID patch. Stock restoration is untested on hardware." if check.build.stock else
@@ -451,16 +462,20 @@ class Installer:
         box(self.content, LINE, height=1).pack(fill="x", pady=10)
         self.line(check.build.patched.name, FG, True, size=13)
         label(self.content, digest, 13, MUTED, mono=True).pack(anchor="w")
-        if check.untested_upgrade:
-            self.line(f"✓   Saved the GameSir original and HID patch for {check.target} only", GREEN, True, pad=(9, 0))
+        if check.untested_upgrade and not check.source_saved:
+            if check.unverified_sha256:
+                self.line("Saved in Backups → Unverified. This file cannot be flashed.", AMBER, True, pad=(9, 0))
+            else:
+                self.line(f"Saved the GameSir original and HID patch for {check.target} only.", FG, True, pad=(9, 0))
         else:
-            self.line(f"✓   GameSir original saved for {check.source}   ·   Package backup only", GREEN, True, pad=(9, 0))
+            self.line(f"✓   Verified GameSir original saved for {check.source}   ·   Package backup only", GREEN, True, pad=(9, 0))
         self.line("This write affects only the selected " + self.kind + ". Keep the device connected, "
                   "the PC awake and Studio open until the updater finishes.", pad=(16, 6))
         if not check.build.candidate and not check.tested and not check.build.stock:
             self.line("This starting version has not been tested.", AMBER, True)
         self.checked = check
         self.actions(action + " " + self.kind + "…", self.confirm, self.recovery, "Back to recovery")
+        button(self.foot, "Backups", lambda: self.open_folder(install.HOME / "Backups")).pack(side="left", padx=6)
         self.countdown = label(self.foot, size=13, color=BLUE)
         self.countdown.pack(expand=True)
         self.say("Check the model, versions and backup above. A failed write can disable the device. "
@@ -482,8 +497,15 @@ class Installer:
             return
         warning = ""
         if check.untested_upgrade:
-            warning = (f"Untested upgrade from {check.source}. Studio cannot back up or restore {check.source}. "
-                       f"The saved GameSir original is for {check.target}. Choose No if you need to return to {check.source}.\n\n")
+            warning = f"Untested upgrade from {check.source}. "
+            if check.source_saved:
+                warning += (f"Studio saved the verified GameSir original for {check.source}. "
+                            "Restoring stock firmware has only been simulated.\n\n")
+            else:
+                warning += ("Studio saved a file with the right name but could not verify it. "
+                            if check.unverified_sha256 else "No verified original was found on this PC. ")
+                warning += (f"Studio cannot restore {check.source}. The saved GameSir original is for {check.target}. "
+                            f"Choose No if you need to return to {check.source}.\n\n")
         elif check.build.stock:
             warning = "Restore original GameSir firmware and remove the patch? This restore is untested.\n\n"
         prompt = (f"{self.component} only    •    Drive {check.drive}:\n"
@@ -500,8 +522,8 @@ class Installer:
             return
         build = self.restore_build or self.files.get(self.key)
         if not build or (not self.restore_build and (not build.candidate or build.stock)) or (
-                build.kind, build.candidate, build.queue3) != (
-                self.kind, self.mode != "previous", self.mode == "queue3"):
+                build.kind, build.version, build.queue3) != (
+                self.kind, self.target, self.mode == "queue3"):
             self.choose()
             return
         if operation == "setup" and not all(v.get() for v in self.tasks):
@@ -520,7 +542,7 @@ class Installer:
         self.busy = True
         step, title, detail = {
             "setup": (1, "Checking your setup", "Verifying files, GameSir Connect and USB devices. Keep everything unplugged."),
-            "inspect": (2, "Checking the " + self.kind, "Verifying the device and saving matching firmware packages on this PC."),
+            "inspect": (2, "Checking the " + self.kind, "Reading the starting version, searching this PC for a matching original and verifying backups."),
             "write": (3, "Updating the " + self.kind, "Studio repeats the checks before writing. Wait for the GameSir updater to finish."),
         }[operation]
         self.screen(operation, step, title, detail)

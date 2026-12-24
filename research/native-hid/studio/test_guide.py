@@ -183,14 +183,14 @@ class WizardTests(unittest.TestCase):
             self.assertEqual(ui.stage, "review")
             review = " ".join(w["text"] for w in ui.content.winfo_children() if "text" in w.keys())
             self.assertIn("Untested upgrade from " + version, review)
-            self.assertIn("cannot back up or restore " + version, review)
+            self.assertIn("cannot restore " + version, review)
             self.assertNotIn("original saved for " + version, review)
             n = self.run_mock.call_count
             with patch("installer_ui.messagebox.askyesno", return_value=False) as prompt:
                 ui.next.invoke()
                 self.assertEqual(prompt.call_args.kwargs["default"], "no")
                 self.assertIn("Untested upgrade from " + version, prompt.call_args.args[1])
-                self.assertIn("cannot back up or restore " + version, prompt.call_args.args[1])
+                self.assertIn("cannot restore " + version, prompt.call_args.args[1])
             self.assertEqual(self.run_mock.call_count, n)
             self.run_mock.return_value = None
             with patch("installer_ui.messagebox.askyesno", return_value=True):
@@ -218,6 +218,36 @@ class WizardTests(unittest.TestCase):
         ui.observe(dict(s, session=8))
         self.assertEqual(ui.wireless["state"], "disabled")
         self.assertIn("left", ui.next_input["text"])
+
+    def test_verified_discovery_and_archive_restore(self):
+        from dataclasses import replace
+        ui = self.ui
+        for kind, (v, _, _) in install.ARCHIVED.items():
+            stock, = install.backup_choices(kind, v)
+            check = self.inspect(kind, "current", v)
+            ui.review(replace(check, backups=(stock,)))
+            with patch("installer_ui.messagebox.askyesno", return_value=False) as prompt:
+                ui.next.invoke()
+                self.assertIn("verified GameSir original for " + v, prompt.call_args.args[1])
+                self.assertNotIn("cannot restore", prompt.call_args.args[1])
+            with patch.object(install, "saved_packages", return_value=(stock,)):
+                ui.backups(kind,v)
+                self.assertEqual(ui.target, v)
+                ui.restore(stock)
+            for item, _ in ui.items:
+                item.invoke()
+            ui.next.invoke()
+            self.finish()
+            self.assertEqual(ui.stage, "recovery")
+            c = install.Check(stock, "H", check.target, "a"*64, Path("mock"), time.monotonic())
+            self.run_mock.return_value = c
+            ui.next.invoke()
+            self.finish()
+            self.assertEqual(ui.stage, "review")
+            self.assertEqual(ui.checked.target, v)
+            with patch("installer_ui.messagebox.askyesno", return_value=False):
+                ui.next.invoke()
+            self.run_mock.assert_called_with(stock,None)
 
     def test_all_routes(self):
         ui = self.ui

@@ -1,4 +1,4 @@
-# PandaPro8K Studio 0.5 · Controller 2.4.2 and receiver 1.4.2
+# PandaPro8K Studio 0.5.1 · Controller 2.4.2 and receiver 1.4.2
 
 **GameSir G7 Pro 8K PC Aimlabs Edition · Windows x64 · Experimental release**
 
@@ -16,7 +16,7 @@ Download the [Windows Ready ZIP](https://github.com/Ab0ut47Pandas/PandaPro8K/rel
 
 **Standard** accepts any valid older firmware or the same version on the exact matching component. The controller target is 2.4.2 and the receiver target is 1.4.2. The upgrades from controller 2.2.9 and receiver 1.3.5 were tested on one pair. Other older starting versions get a warning on the review screen and in the final confirmation. A missing, malformed, all-zero or newer version blocks the install. A model mismatch or failed recovery check always stops the update.
 
-**Before accepting an untested upgrade**, decide whether you need the exact starting version again. Studio has no verified original for that version and cannot restore it. It still saves the destination's verified GameSir original and patch. Choose **No** to stop without writing.
+**Before accepting an untested upgrade**, read the backup result. If Studio could not verify an original for your starting version, choose **No** if you need to return to it. An untested upgrade warning still appears when the matching original was saved.
 
 For Queue3 on an older receiver, install Standard 1.4.2 first and verify it before selecting Queue3. Both report receiver 1.4.2. The version alone cannot identify the installed patch. Check the selected filename and SHA-256 before writing.
 
@@ -26,11 +26,21 @@ Controller 2.2.9 and receiver 1.3.5 are available only through **Backup & restor
 
 ## Back up and restore firmware
 
+**Automatic search in 0.5.1.** After the read-only device query, Studio uses the exact model and starting version to look for the matching GameSir Key package. It checks saved and bundled files first. If needed it checks local GameSir Connect folders, the selected package folder, Downloads, Desktop and Documents. This is a limited search of common locations, up to five levels deep, with time and entry limits. The recursive search skips network and recovery drives, links and offline cloud files. Nothing is uploaded. For a verified original elsewhere, use **Locate originals** before the update.
+
+| Backup result | What it means |
+| --- | --- |
+| Verified original saved | Studio matched the published package size and SHA-256 for that model and version. Use **Backups** on the review screen to open the folder. |
+| Filename match only | For an unlisted version, Studio can preserve a plausible, exactly named Key file under `Backups/Unverified` with the suffix `.unverified`. This file cannot be flashed. |
+| No verified original found | The review and default-No confirmation warn that Studio cannot restore this starting version. A saved destination package only covers that destination. |
+
+**Additional original versions.** Studio recognizes controller 2.3.9 and receiver 1.3.9 stock Key files from Connect 1.17.7 when found on your PC. These two files are not bundled. They appear as **Stock only** under **Backup & restore**. No additional HID install destinations were added. Missing required bundled originals, a damaged saved backup or failed verification of a saved copy still blocks writing.
+
 **What gets saved.** Studio saves verified GameSir Key packages and available known patches on the PC. The updater reports the model and version but provides no supported way to export the running firmware. Stock, Native HID and Queue3 can all report the same version. A saved package does not establish which one is installed. These backups exclude settings, calibration, pairing information and device-specific storage.
 
 1. Open **Install HID → Backup & restore**. Choose **Controller** or **Wireless receiver** and the version to preserve. If Studio sees a live native HID connection, it marks the detected version. Otherwise check your original version record.
 2. Choose **Save packages**. Studio checks the local catalog, bundled files and installed Connect packages. If the original is missing, use **Locate originals** to select the folder with the exact Key package in its original filename. Use **Open backups** to copy the saved folders to a second drive. Originals stay separate by component and version under `%LOCALAPPDATA%\PandaPro8K\Studio\Backups`.
-3. For an automatic backup, **Check device** reads the starting version in recovery. Studio always saves the destination and its original. For a listed starting version it also saves that version's original and available patches. Missing or invalid required files block writing. Only an unlisted older version on a Standard upgrade can proceed without a starting package, after the warning above. Studio verifies the copies again before the write. Each successful check records the reported version, whether its original was saved and the package hashes in the Logs folder. Existing backups are never overwritten.
+3. For an automatic backup, **Check device** reads the starting version in recovery and searches as described above. Studio saves the destination and its original, plus the starting original and available patches when verified. It rechecks saved files before writing. Each successful check logs the version, whether a verified original was saved and the package hashes locally. Studio never overwrites an existing backup.
 4. To remove the patch, return to **Backup & restore**, choose the component and its original version, then **Restore original** on the **GameSir original** row. To return to a saved custom image, select **Restore HID** or **Restore Queue3**. Only **Restore original** selects stock firmware.
 5. Follow the preparation and recovery screens. Check the displayed version direction, variant, model, drive and file hash. Confirm only if they match the device you intend to change. Perform controller and receiver restores separately. After a successful stock restore, verify normal boot, reported version, controls, profiles and wireless pairing.
 

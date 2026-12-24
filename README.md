@@ -1,8 +1,8 @@
-# PandaPro8K Studio 0.5 Ready · Experimental
+# PandaPro8K Studio 0.5.1 Ready · Experimental
 
 **GameSir G7 Pro 8K PC Aimlabs Edition · Windows x64**
 
-[**Download Studio Ready for Windows — firmware included (.zip)**](https://github.com/Ab0ut47Pandas/PandaPro8K/releases/download/studio-v0.5.0/PandaPro8K-Studio-v0.5-Ready-win-x64.zip) · [Release notes and checksum](https://github.com/Ab0ut47Pandas/PandaPro8K/releases/tag/studio-v0.5.0)
+[**Download Studio Ready for Windows — firmware included (.zip)**](https://github.com/Ab0ut47Pandas/PandaPro8K/releases/download/studio-v0.5.0/PandaPro8K-Studio-v0.5.1-Ready-win-x64.zip) · [Release notes and checksum](https://github.com/Ab0ut47Pandas/PandaPro8K/releases/tag/studio-v0.5.0)
 
 > [!WARNING]
 > **Experimental firmware. Flashing can permanently disable your controller or receiver.** We tested one Aimlabs controller and its matching receiver. Do not flash a regular G7 Pro or another model. Recovery after an interrupted write and restoring stock through Studio are unverified.
@@ -20,6 +20,12 @@ PandaPro8K modifies firmware for a controller and receiver the user owns, to res
 1. Download **Studio Ready** above. Extract the whole ZIP. Keep the `Firmware` folder beside `PandaPro8K-Studio.exe`. The green **Code** button downloads the source tree only.
 2. Open `PandaPro8K-Studio.exe`. This is an unsigned community build. Choose **Test inputs only** to try the monitor without flashing. Start Steam and hold **GameSir logo + A** until the logo turns yellow.
 3. Circle both sticks during the **10 s test**. Press L4, R4, L5 and R5 separately and squeeze both triggers. If your controller already performs as expected, you can stop here.
+
+## Automatic firmware backup in 0.5.1
+
+**Check device** reads the model and installed version before writing. Studio checks available backups and bundled packages, then searches common local GameSir Connect folders, Downloads, Desktop and Documents for the matching original if needed. Only a verified package is eligible for restore. A filename match alone stays separate under **Unverified**. The review and confirmation warn you when there is no verified rollback for an untested version.
+
+Controller 2.3.9 and receiver 1.3.9 originals from Connect 1.17.7 can now be saved and restored if found locally. These are optional stock packages. [Read about search limits and rollback](research/native-hid/studio/README.md).
 
 ## Guided setup
 

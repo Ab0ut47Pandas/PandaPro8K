@@ -61,7 +61,7 @@ class Stick:
 class Studio:
     def __init__(self, root, reader):
         self.root, self.reader = root, reader
-        root.title("PandaPro8K Studio 0.5  ·  2.4.2 / 1.4.2")
+        root.title("PandaPro8K Studio 0.5.1  ·  2.4.2 / 1.4.2")
         root.configure(bg=BG)
         root.geometry("968x708" if root.winfo_screenheight() >= 800 else "948x650")
         root.minsize(920, 650)
@@ -89,7 +89,7 @@ class Studio:
         logo.create_line(7, 20, 12, 20, 16, 11, 21, 27, 25, 17, 31, 17, width=3, fill=DARK)
         label(header, "PandaPro8K", 23, FG, True).pack(side="left")
         label(header, " Studio", 23, MUTED).pack(side="left")
-        badge(header, "EXPERIMENTAL   /   0.5").pack(side="right")
+        badge(header, "EXPERIMENTAL   /   0.5.1").pack(side="right")
         label(header, "GameSir G7 Pro 8K PC", 14, MUTED).pack(side="right", padx=15)
         nav = box(root)
         nav.pack(fill="x", padx=26, pady=(5, 0))

@@ -1,6 +1,6 @@
 param(
     [string]$Python = "python",
-    [string]$Name = "PandaPro8K-Studio-v0.5-preview-win-x64",
+    [string]$Name = "PandaPro8K-Studio-v0.5.1-preview-win-x64",
     [switch]$FolderOnly
 )
 $ErrorActionPreference = "Stop"

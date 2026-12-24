@@ -19,6 +19,7 @@ class RestoreTests(unittest.TestCase):
         self.enterContext(patch.object(ins, "HOME", self.home))
         self.enterContext(patch.object(ins.fw, "find_folder", return_value=self.home/"empty"))
         self.enterContext(patch.object(ins, "bundled", return_value=self.home/"images"))
+        self.search = self.enterContext(patch.object(ins.firmware_search, "locations", return_value=[]))
 
     def check(self, build, source):
         return ins.Check(build, "F", source, "1"*64, Path("mock"), time.monotonic())
@@ -31,6 +32,99 @@ class RestoreTests(unittest.TestCase):
                 ins.backup_packages(*key)
         with self.assertRaisesRegex(ValueError, "Missing backup"):
             self.check(next(ins.backup_choices("receiver", "1.4.2")), "1.4.2").verify_backups()
+
+    def test_archived_stock_only(self):
+        for kind, (version, size, digest) in ins.ARCHIVED.items():
+            build, = ins.backup_choices(kind, version)
+            self.assertEqual(build.version, version)
+            self.assertEqual(build.digest, digest)
+            self.assertTrue(build.stock)
+            self.assertEqual(ins.arguments(build, Path("mock"), "F")[-3:], ["--stock","--archived","--inspect"])
+            for change in [dict(candidate=True),dict(stock=False),dict(queue3=True),dict(patched=Path("other"))]:
+                with self.assertRaises(ValueError):
+                    ins.arguments(replace(build, **change), Path("mock"), "F")
+            c = self.check(build, ins.TARGETS[kind][1])
+            self.assertIn("--archived", ins.arguments(build, c.runtime, "F", c))
+            with self.assertRaises(ValueError):
+                replace(c, source="9.9.9").validate()
+
+    @unittest.skipUnless(os.environ.get("PANDA_ARCHIVED") and os.environ.get("PANDA_CANDIDATES"), "local Connect 1.17.7 files")
+    def test_auto_discover_and_restore_archived(self):
+        download = self.home/"Downloads"
+        nested = download/"GameSir"/"dfu"/"packages"
+        nested.mkdir(parents=True)
+        self.search.return_value = [(download, 5)]
+        self.enterContext(patch.object(ins, "bundled", return_value=Path(os.environ["PANDA_CANDIDATES"])))
+        for kind, (v, size, digest) in ins.ARCHIVED.items():
+            stock, = ins.backup_choices(kind, v)
+            name = stock.original.name
+            data = (Path(os.environ["PANDA_ARCHIVED"])/name).read_bytes()
+            self.assertEqual(len(data), size)
+            self.assertEqual(ins.fw.sha(data), digest)
+            (download/name).write_bytes(b"x"*size)
+            (nested/name.replace("_Key","_No_Key")).write_bytes(data)
+            c = self.check(ins.included_build(kind, True),v)
+            self.assertTrue(c.protect().missing_original)
+            (nested/name).write_bytes(data)
+            protected = c.protect()
+            self.assertTrue(protected.source_saved)
+            self.assertTrue(protected.untested_upgrade)
+            self.assertFalse(protected.missing_original)
+            self.assertEqual(stock.original.read_bytes(), data)
+            self.assertIn(stock, protected.backups)
+            (nested/name).unlink()
+            c.protect().verify_backups()
+            r = self.check(stock, c.target).protect()
+            self.assertEqual(r.target, v)
+            r.verify_backups()
+            stock.original.write_bytes(b"x"*size)
+            with self.assertRaises(ValueError):
+                c.protect()
+            with patch.object(ins.subprocess, "run") as runner:
+                with self.assertRaises(ValueError):
+                    ins.run(c.build, protected)
+                runner.assert_not_called()
+
+    @unittest.skipUnless(os.environ.get("PANDA_CANDIDATES"), "local package fixtures")
+    def test_unlisted_match_is_preserved_without_becoming_flashable(self):
+        self.enterContext(patch.object(ins, "bundled", return_value=Path(os.environ["PANDA_CANDIDATES"])))
+        self.search.return_value = [(self.home, 3)]
+        c = self.check(ins.included_build("controller",True), "2.3.7")
+        path = self.home/"GS_G7_Pro_CE_DV_V237_Key.ufw"
+        path.write_bytes(b"invalid")
+        self.assertIsNone(c.protect().unverified_sha256)
+        data = b"mock"*400000
+        path.write_bytes(data)
+        protected = c.protect()
+        self.assertEqual(protected.unverified_sha256, ins.fw.sha(data))
+        self.assertFalse(protected.source_saved)
+        self.assertTrue(protected.missing_original)
+        saved, = (self.home/"Backups"/"Unverified").rglob("*.unverified")
+        self.assertEqual(saved.read_bytes(), data)
+        self.assertNotIn(saved, [b.patched for b in protected.backups])
+        self.assertTrue(all(b.version == "2.4.2" for b in protected.backups))
+        with self.assertRaises(ValueError):
+            ins.saved_packages("controller", "2.3.7")
+        saved.write_bytes(b"damaged")
+        with self.assertRaises(ValueError):
+            protected.verify_backups()
+
+    def test_search_excludes_wrong_and_inaccessible_locations(self):
+        search = ins.firmware_search
+        path = self.home/"nested"
+        path.mkdir()
+        name = "GS_G7_Pro_CE_DV_V237_Key.ufw"
+        (path/name).touch()
+        self.search.return_value = [(self.home/"missing", 5), (self.home, 1)]
+        self.assertEqual(list(search.matching_files(name, "Z")), [path/name])
+        self.assertEqual(list(search.matching_files(name.replace("DV","DG"), "Z")), [])
+        self.search.return_value = [(self.home, 0)]
+        self.assertEqual(list(search.matching_files(name, "Z")), [])
+        if os.name == "nt":
+            self.assertFalse(search.local_root(path, path.drive[0].upper()))
+            self.assertFalse(search.local_root(Path(r"\\server\share\gamesir"),"F"))
+        with patch.object(search.time, "monotonic", side_effect=[0,7]):
+            self.assertEqual(list(search.matching_files(name, "Z")), [])
 
     def test_restore_identity(self):
         for kind, versions in ins.TARGETS.items():

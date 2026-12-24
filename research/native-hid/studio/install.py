@@ -11,12 +11,18 @@ import tempfile
 import time
 
 import firmware as fw
+import firmware_search
 
 ROOT = fw.HERE if getattr(sys, "frozen", False) else fw.HERE.parent
 HELPER = ROOT / "tools/flash_firmware.js"
 HOME = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "PandaPro8K/Studio"
 UPDATER = "7e2ac7c2bed6266a391c830699763706d4d5628ce1676cfc31dd763b8d3c7e78"
 TARGETS = {"controller": ("2.2.9", "2.4.2"), "receiver": ("1.3.5", "1.4.2")}
+# Stock Key packages from Connect 1.17.7. Never infer trust from a filename.
+ARCHIVED = {
+    "controller": ("2.3.9", 2185792, "aff23b623e02cd02fc510c7432a5fd0f27d071bd1eb991f9a4ae310f3e9c66f4"),
+    "receiver": ("1.3.9", 1851584, "f446ab4f1c77dd7d264eaa1e4a7ee52e0aacd49928d0354a21922ee13e43796f"),
+}
 QUEUE3_HASH = "952bcd8c01976f17f67a0ed92cdd236b547f020a5391601b18b4626b17f67d30"
 CANDIDATE_HASH = {
     "controller": "26e68401108aab40a32f3c4d50f94906c207a55a24e98b4cfce33db44a2973ce",
@@ -30,6 +36,21 @@ Get-PnpDevice -PresentOnly | Where-Object {
   $_.FriendlyName -match '^[D-Z]:\\$'
 } | ForEach-Object { $_.FriendlyName.Substring(0,1) }
 """
+
+
+def original_name(kind, version):
+    if not re.fullmatch(r"[0-9]\.[0-9]\.[0-9]", version):
+        raise ValueError("Unrecognized firmware version.")
+    return "GS_G7_Pro_CE_" + fw.TARGETS[kind][0] + "_V" + version.replace(".", "") + "_Key.ufw"
+
+
+def restore_versions(kind):
+    older, current = TARGETS[kind]
+    return older, ARCHIVED[kind][0], current
+
+
+class MissingOriginal(ValueError):
+    """No matching package was found. A damaged existing backup is a separate error."""
 
 
 def manifest(kind, candidate=False, *, queue3=False):
@@ -111,10 +132,21 @@ class Build:
     candidate: bool = False
     queue3: bool = False
     stock: bool = False
+    archived: bool = False
 
     @property
     def version(self):
+        if self.archived:
+            return ARCHIVED[self.kind][0]
         return TARGETS[self.kind][int(self.candidate)]
+
+    def record(self):
+        if self.archived:
+            if self.candidate or self.queue3 or not self.stock or self.original != self.patched:
+                raise ValueError("Only the original archived GameSir package can be restored.")
+            version, size, digest = ARCHIVED[self.kind]
+            return dict(source_name=original_name(self.kind, version), size=size, source_sha256=digest)
+        return manifest(self.kind, self.candidate, queue3=self.queue3)
 
     @property
     def variant(self):
@@ -122,11 +154,11 @@ class Build:
 
     @property
     def digest(self):
-        m = manifest(self.kind, self.candidate, queue3=self.queue3)
+        m = self.record()
         return m["source_sha256" if self.stock else "result_sha256"]
 
     def verify(self):
-        m = manifest(self.kind, self.candidate, queue3=self.queue3)
+        m = self.record()
         read_exact(self.original, m, "source_sha256")
         if self.stock:
             if self.queue3 or self.original != self.patched:
@@ -136,7 +168,7 @@ class Build:
 
 
 def backup_dir(kind, version):
-    if kind not in TARGETS or version not in TARGETS[kind]:
+    if kind not in TARGETS or version not in restore_versions(kind):
         raise ValueError(f"No verified GameSir original for {kind} {version}. Write blocked.")
     return HOME / "Backups" / kind / version
 
@@ -144,6 +176,10 @@ def backup_dir(kind, version):
 def backup_choices(kind, version):
     """Only catalog paths can be restored. Never trust metadata in a backup folder."""
     folder = backup_dir(kind, version)
+    if version == ARCHIVED[kind][0]:
+        original = folder / original_name(kind, version)
+        yield Build(kind, original, original, stock=True, archived=True)
+        return
     current = version == TARGETS[kind][1]
     m = manifest(kind, current)
     original = folder / m["source_name"]
@@ -163,7 +199,7 @@ def saved_packages(kind, version):
     return tuple(result)
 
 
-def backup_packages(kind, version, builds=(), extra=None):
+def backup_packages(kind, version, builds=(), extra=None, *, recovery=None):
     """Preserve the original and available known variants, never a guessed flash readback."""
     folder = backup_dir(kind, version)
     roots = [bundled(), bundled() / "UNTESTED", library(), fw.find_folder()]
@@ -176,13 +212,21 @@ def backup_packages(kind, version, builds=(), extra=None):
         if dst.exists():
             saved.verify()
             continue
-        m = manifest(kind, saved.candidate, queue3=saved.queue3)
+        m = saved.record()
         paths = sources + [root / dst.name for root in roots]
-        for src in paths:
-            if not src.is_file() or src.stat().st_size != m["size"]:
+        def candidates():
+            yield from paths
+            if saved.stock and recovery is not None:
+                yield from firmware_search.matching_files(dst.name, recovery, (b.original.parent for b in builds))
+        for src in candidates():
+            try:
+                info = src.lstat()
+                if info.st_size != m["size"] or not firmware_search.usable(info):
+                    continue
+                with src.open("rb") as f:
+                    data = f.read(m["size"] + 1)
+            except OSError:
                 continue
-            with src.open("rb") as f:
-                data = f.read(m["size"] + 1)
             if len(data) != m["size"] or fw.sha(data) != saved.digest:
                 continue
             folder.mkdir(parents=True, exist_ok=True)
@@ -194,8 +238,37 @@ def backup_packages(kind, version, builds=(), extra=None):
             break
         else:
             if saved.stock:
-                raise ValueError(f"Missing verified {dst.name}. Use Backup & restore to locate it before writing.")
+                raise MissingOriginal(f"Missing verified {dst.name}. Use Backup & restore to locate it before writing.")
     return saved_packages(kind, version)
+
+
+def preserve_unverified(kind, version, recovery, extra):
+    """Keep a local copy for later review. Never feed these bytes to the updater."""
+    filename = original_name(kind, version)
+    for path in firmware_search.matching_files(filename, recovery, extra):
+        try:
+            info = path.lstat()
+            if not firmware_search.usable(info) or not 1024**2 <= info.st_size <= 4 * 1024**2:
+                continue
+            with path.open("rb") as f:
+                data = f.read(info.st_size + 1)
+            if len(data) != info.st_size:
+                continue
+        except OSError:
+            continue
+        digest = fw.sha(data)
+        folder = HOME / "Backups" / "Unverified" / kind / version / digest
+        folder.mkdir(parents=True, exist_ok=True)
+        copy = folder / (filename + ".unverified")
+        if not copy.exists():
+            with copy.open("xb") as f:
+                f.write(data)
+                f.flush()
+                os.fsync(f.fileno())
+        if copy.stat().st_size != len(data) or fw.sha(copy.read_bytes()) != digest:
+            raise ValueError("Unverified package copy is damaged. Check your backups before continuing.")
+        return digest
+    return None
 
 
 def prepare(kind, source, parent=None):
@@ -229,10 +302,16 @@ class Check:
     runtime: Path
     checked: float
     backups: tuple[Build, ...] = ()
+    unverified_sha256: str | None = None
+    missing_original: bool = False
 
     @property
     def target(self):
-        return TARGETS[self.build.kind][int(self.build.candidate)]
+        return self.build.version
+
+    @property
+    def source_saved(self):
+        return any(b.stock and b.kind == self.build.kind and b.version == self.source for b in self.backups)
 
     @property
     def tested(self):
@@ -241,7 +320,7 @@ class Check:
     @property
     def untested_upgrade(self):
         # The updater returns three decimal digits. Only Standard accepts an
-        # uncatalogued starting version, never a downgrade or a blank version.
+        # untested starting version, never a downgrade or a blank version.
         return (self.build.candidate and not self.build.stock and not self.build.queue3
                 and self.source not in TARGETS[self.build.kind]
                 and re.fullmatch(r"[0-9]\.[0-9]\.[0-9]", self.source) is not None
@@ -249,24 +328,47 @@ class Check:
 
     def protect(self):
         self.validate()
-        saved = () if self.untested_upgrade else backup_packages(self.build.kind, self.source, (self.build,))
+        kind = self.build.kind
+        unverified = None
+        if self.source in restore_versions(kind):
+            try:
+                saved = backup_packages(kind, self.source, (self.build,), recovery=self.drive)
+            except MissingOriginal:
+                if not self.untested_upgrade:
+                    raise
+                saved = ()
+        else:
+            if not self.untested_upgrade:
+                raise ValueError("No verified original for this restore. Write blocked.")
+            saved = ()
+            unverified = preserve_unverified(kind, self.source, self.drive,
+                                            (self.build.original.parent, bundled(), library(), fw.find_folder()))
+        missing = not saved
         if self.target != self.source:
-            saved += backup_packages(self.build.kind, self.target, (self.build,))
-        check = replace(self, backups=saved)
+            saved += backup_packages(kind, self.target, (self.build,))
+        check = replace(self, backups=saved, missing_original=missing, unverified_sha256=unverified)
         check.verify_backups()
+        check.validate()
         return check
 
     def verify_backups(self):
         required = {self.target}
-        if not self.untested_upgrade:
+        if not self.missing_original or not self.untested_upgrade:
             required.add(self.source)
         if (any(next(backup_choices(self.build.kind, v)) not in self.backups for v in required)
                 or not any(b.digest == self.build.digest for b in self.backups)):
             raise ValueError("Missing backup for the starting firmware or destination. Check the device again.")
+        if self.unverified_sha256:
+            name = original_name(self.build.kind, self.source) + ".unverified"
+            file = HOME / "Backups" / "Unverified" / self.build.kind / self.source / self.unverified_sha256 / name
+            if file.stat().st_size > 4 * 1024**2 or fw.sha(file.read_bytes()) != self.unverified_sha256:
+                raise ValueError("Unverified package copy changed. Check the device again.")
         for saved in self.backups:
             saved.verify()
 
     def validate(self):
+        if self.build.archived:
+            self.build.record()
         if self.build.queue3 and (self.build.kind != "receiver" or not self.build.candidate or self.source != "1.4.2"):
             raise ValueError("Queue3 requires receiver 1.4.2.")
         if time.monotonic() - self.checked > 120:
@@ -334,6 +436,9 @@ def arguments(build, exe, drive, approved=None):
         if build.queue3 or build.original != build.patched:
             raise ValueError("Invalid original firmware selection.")
         args.append("--stock")
+    if build.archived:
+        build.record()
+        args.append("--archived")
     if build.candidate:
         args.append("--candidate")
     if build.queue3:
@@ -361,7 +466,7 @@ def parse_check(text, build, exe, drive):
     data = json.loads(lines[0])
     if data.get("stock") is not build.stock or data.get("image") != build.digest:
         raise ValueError("Device check returned a different firmware image.")
-    version = TARGETS[build.kind][int(build.candidate)]
+    version = build.version
     pid = "GS_G7_Pro_CE_" + fw.TARGETS[build.kind][0]
     if data["target"] != pid or data["version"] != version[0] + "." + version[2] + version[4]:
         raise ValueError("Wrong device or destination version.")
@@ -401,7 +506,7 @@ def run(build, approved=None):
     record = dict(component=build.kind, reported_version=check.source, destination=check.target,
                   selected_sha256=build.digest, device_readback=False,
                   untested_upgrade=check.untested_upgrade,
-                  source_original_saved=any(b.stock and b.version == check.source for b in check.backups),
+                  source_original_saved=check.source_saved, unverified_copy_sha256=check.unverified_sha256,
                   packages=[dict(version=b.version, variant=b.variant, file=b.patched.name,
                                  sha256=b.digest) for b in check.backups])
     with (logs / (name + "-backup.json")).open("x", encoding="utf-8") as f:

@@ -129,7 +129,7 @@ EVIDENCE = {
 
 def report(version, files, logs, runs):
     """Limit report content to structured diagnostics. No paths or raw logs."""
-    lines = ["PandaPro8K Studio 0.5  /  G7 Pro 8K PC", "",
+    lines = ["PandaPro8K Studio 0.5.1  /  G7 Pro 8K PC", "",
              f"Connect version at scan    {version or 'Unknown'}",
              "Check scope    Local files and past updates on this PC",
              "Install HID    2.4.2 + 1.4.2    /    Queue3 for receiver 1.4.2 only",

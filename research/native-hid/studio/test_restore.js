@@ -5,7 +5,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const [root, app] = process.argv.slice(2);
+const [root, app, archive] = process.argv.slice(2);
 const tools = path.resolve(__dirname, '../tools');
 const code = fs.readFileSync(path.join(tools, 'flash_firmware.js'), 'utf8');
 const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
@@ -15,12 +15,13 @@ for (const [component, model, old, newer, dual] of [
   ['controller','DV','2.29','2.42',1], ['receiver','DG','1.35','1.42',0],
 ]) {
   const target = 'GS_G7_Pro_CE_' + model;
-  for (const version of [old, newer]) {
-    const folder = version === old ? root : path.join(root, 'UNTESTED');
+  const archived = newer[0]+'.39';
+  for (const version of [old, newer, ...(archive ? [archived] : [])]) {
+    const folder = version === archived ? archive : version === old ? root : path.join(root, 'UNTESTED');
     const file = path.join(folder, target + '_V' + version.replace('.', '') + '_Key.ufw');
-    const args = version === old ? ['--stock'] : ['--stock', '--candidate'];
+    const args = version === archived ? ['--stock', '--archived'] : version === old ? ['--stock'] : ['--stock', '--candidate'];
     const original = fs.readFileSync(file);
-    const patchFile = version === old ? path.join(folder,component+'-native-4k.ufw')
+    const patchFile = version !== newer ? path.join(root,component+'-native-4k.ufw')
       : file.replace('.ufw','-native-4k-UNTESTED.ufw');
     const patched = fs.readFileSync(patchFile);
     for (const from of [old, newer]) {
@@ -80,6 +81,14 @@ for (const [component, model, old, newer, dual] of [
       }
       for (const bad of [{mode:1},{change:true},{swap:true}]) simulate(write,bad);
       simulate(write,{failure:5},1,1);
+      if (version === archived) {
+        simulate(['--archived','--inspect']);
+        simulate([...args,'--candidate','--inspect']);
+        simulate(['--stock','--inspect']);
+        simulate(['--stock','--candidate','--inspect']);
+        simulate(inspect,{source:archived});
+        simulate(write,{source:archived});
+      }
       if (version !== newer) continue;
       const test = ['--candidate', '--inspect'];
       const upgrade = (v, allow=true) => ['--candidate','--from-version',v.replace('.','').split('').join('.'),

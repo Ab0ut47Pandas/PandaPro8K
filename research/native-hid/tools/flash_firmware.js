@@ -24,6 +24,14 @@ const candidates = {
   },
 };
 
+// Original Key images from GameSir Connect 1.17.7. No patched variant for this route.
+const archivedStock = {
+  controller: { version:'2.39', size:2185792,
+    source_sha256:'aff23b623e02cd02fc510c7432a5fd0f27d071bd1eb991f9a4ae310f3e9c66f4' },
+  receiver: { version:'1.39', size:1851584,
+    source_sha256:'f446ab4f1c77dd7d264eaa1e4a7ee52e0aacd49928d0354a21922ee13e43796f' },
+};
+
 const checkRecovery = String.raw`
 $ErrorActionPreference = 'Stop'
 $devices = @(Get-PnpDevice -PresentOnly)
@@ -77,7 +85,10 @@ function main() {
   const [component, drive, patchedPath, stockPath, ...options] = process.argv.slice(2);
   const stock = options[0] === '--stock';
   if (stock) options.shift();
+  const archived = stock && options[0] === '--archived';
+  if (archived) options.shift();
   const candidate = options[0] === '--candidate';
+  if (archived && candidate) throw new Error('Invalid archived original selection.');
   const queue3 = candidate && options[1] === '--queue3';
   if (stock && queue3) throw new Error('Stock and Queue3 are separate images.');
   let source;
@@ -120,13 +131,13 @@ function main() {
   }
 
   const { target, version: baseline, dualBackup } = components[component];
-  const version = candidate ? candidates[component].version : baseline;
+  const version = archived ? archivedStock[component].version : candidate ? candidates[component].version : baseline;
   let installed = source ? source.slice(0, 3) + source[4] : version;
   const known = [baseline, candidates[component].version];
   // Fixed-width vendor versions sort in firmware order. Zero is not a usable reading.
   const untestedUpgrade = current => candidate && !stock && !queue3 && !known.includes(current) &&
     /^\d\.\d\d$/.test(current) && current > '0.00' && current < version;
-  if ((candidate || stock) && !known.includes(installed) && !untestedUpgrade(installed)) {
+  if (!inspect && (candidate || stock) && !known.includes(installed) && !untestedUpgrade(installed)) {
     throw new Error('Unsupported source version.');
   }
   if (allowUntested !== untestedUpgrade(installed)) {
@@ -139,10 +150,10 @@ function main() {
     }
     installed = match[1] + '.' + match[2] + match[3];
   }
-  const manifest = candidate ? candidates[component] :
+  const manifest = archived ? archivedStock[component] : candidate ? candidates[component] :
     JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'patches', `${component}.json`), 'utf8'));
   const firmware = fs.readFileSync(patchedPath);
-  const stockHash = candidate ? candidates[component].source_sha256 : {
+  const stockHash = archived ? archivedStock[component].source_sha256 : candidate ? candidates[component].source_sha256 : {
     controller: '4d2982df76d92f0ef7564a98005c8b01c25e0c9d1f995becbe1afe72e55882c4',
     receiver: '439e185b5e4dc3cf62e359aca82775a878bae9af7a05ce0c904588561c6d262a',
   }[component];
