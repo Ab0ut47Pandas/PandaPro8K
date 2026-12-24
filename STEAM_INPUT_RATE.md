@@ -1,16 +1,16 @@
-# Steam Input rate notes
+# Which rate are you measuring?
 
-There are three different rates in this project, and treating them as one number led to misleading results early on:
+I got myself into trouble early on by using one number for three different things.
 
 1. The physical controller's standard XInput state rate.
 2. The rate at which Panda Pro 8K submits complete reports to the virtual DualSense Edge.
 3. The rate at which Steam Input processes the virtual controller and produces its game-facing output.
 
-The GameSir controller remains configured for its advertised high-rate mode. Panda reads XInput continuously and keeps the latest state. The public bridge defaults to 1,000 Hz virtual output but exposes 250, 500, 1,000, 2,000, 4,000, 5,000, and 8,000 Hz presets plus an uncapped mode. The enhanced HID side channel is slower, about 217–222 fresh reports per second, so paddles and motion data update at that source rate.
+I left the GameSir in its high-rate mode. Panda checks XInput continuously and keeps the newest state. The bridge defaults to 1,000 Hz for output. The other options are 250, 500, 2,000, 4,000, 5,000 and 8,000 Hz, plus uncapped. Paddles and motion still arrive over the slower enhanced HID stream, about 217–222 fresh reports a second.
 
-In v0.4.0 the selected virtual rate acted as a ceiling on event-driven submissions. That made the observed output depend on how often the physical or enhanced state changed. v0.4.1 separates capture from output: a dedicated clock submits the latest complete state at the selected cadence, including repeated states. This makes the selected target and the **Virtual submits** counter directly comparable without pretending every repeated report contains a new physical sample.
+In v0.4.0, the selected rate was a ceiling. If nothing changed, Panda waited. Since v0.4.1, a separate clock sends the latest complete state on each tick. Hold a stick still and you'll get lots of identical submissions. **Virtual submits** counts all of them.
 
-## What was tested
+## Why I stopped using Battlefield 6 for this test
 
 - A 1,000 Hz virtual-output target remained stable during the original Battlefield test.
 - A 5,000 Hz session produced intermittent phantom right-trigger behavior.
@@ -20,9 +20,9 @@ In v0.4.0 the selected virtual rate acted as a ceiling on event-driven submissio
 - The phantom firing was subsequently reproduced with Panda stopped, no virtual Edge present, and the physical GameSir connected directly to Steam in Logo+A mode.
 - During the direct Logo+A reproduction, Battlefield was foreground while an independent SDL monitor reported both trigger axes at exactly zero, no buttons held, and no trigger or button transitions. A simultaneous raw-input trace contained no GameSir keyboard or mouse events.
 
-The evidence clears Panda's decoder, virtual report construction, and high virtual submission rate as necessary causes. Independent Battlefield reports describe the same phantom firing, sprint failure, and keyboard/controller glyph switching with unrelated controllers. EA has acknowledged the reports and forwarded them to the game team. Battlefield 6 is therefore excluded from the rate-validation matrix.
+The shots happened without Panda running, so the decoder, virtual reports and high submission rate weren't necessary to trigger the problem. Other players reported phantom firing, broken sprint and prompts flipping between keyboard and controller. EA said it forwarded the reports to the game team.
 
-The exact Battlefield defect remains internal to the game, Steam Input interaction, or another part of that game's input stack. Claims that its anti-cheat deliberately generates the shots are unconfirmed and are not treated as a finding here.
+I couldn't tell where the problem started between Steam Input and Battlefield. I found no evidence for the claim that anti-cheat deliberately caused the shots.
 
 References:
 
@@ -32,9 +32,9 @@ References:
 
 ## `controller_rate`
 
-Steam exposes a `controller_rate` console variable expressed in microseconds. A commonly reported default is `2000`, or a 500 Hz active polling interval. The original high-rate tests launched Steam normally and did not set this value.
+Steam's `controller_rate` uses microseconds. The commonly reported default of `2000` works out to 500 Hz while active. In my first high-rate runs I launched Steam normally and left that setting alone.
 
-That leaves an important controlled test unfinished: match Steam's processing interval to the bridge output before increasing either rate.
+The next test is to match Steam's interval to the bridge output and change one thing at a time.
 
 | Virtual output target | Steam argument to test |
 |---:|---:|
@@ -44,12 +44,12 @@ That leaves an important controlled test unfinished: match Steam's processing in
 | 5,000 Hz | `+controller_rate 200` |
 | 8,000 Hz | `+controller_rate 125` |
 
-`+controller_rate 0` removes the interval limit, but it also introduces an unbounded variable. It should come after the fixed-rate tests, not before them.
+Save `+controller_rate 0` for last. It removes the interval limit, which makes the other runs harder to compare.
 
-The release launcher reads Panda's saved output target and starts Steam with the corresponding `+controller_rate` value. Changing the rate while the bridge is already running updates Panda immediately, but Steam keeps the interval from the beginning of its current session. Restart through the Panda desktop shortcut before recording a matched-rate test.
+The Panda shortcut reads your saved rate and starts Steam with the corresponding `+controller_rate`. Changing the menu while you play updates Panda right away. Restart through the shortcut before you record a matched run so Steam catches up.
 
-Every preset is a target rather than a promise that the complete path will achieve that number. The app's **Virtual submits** card and copied diagnostics record what Panda actually delivered. Testers should also record the game, connection type, GameSir firmware and hardware setting, Steam version, frame rate, and whether the failure survives in a second game.
+Check **Virtual submits** or copy the diagnostics to see what Panda managed. Please include the game, connection, firmware, GameSir hardware setting, Steam version and frame rate. Can you reproduce it in a second game?
 
-ControllerMeta, Gamepadla-style stick tests, and browser Gamepad API pages can report a lower number because they observe changed values after another input layer. They are useful end-consumer measurements, but they are not raw counters of Panda-to-HIDMaestro submissions.
+ControllerMeta, Gamepadla-style tests and browser Gamepad API pages may see fewer updates. They can count changes after another layer has handled the input. Panda's counter sits earlier, where it hands reports to HIDMaestro.
 
-Until the matched-rate tests are repeated across more than one unaffected game and PC, 1,000 Hz remains the conservative default. Battlefield results do not change that recommendation in either direction.
+I'm sticking with **1,000 Hz** as the default until I can compare matched rates in more games and on more PCs.

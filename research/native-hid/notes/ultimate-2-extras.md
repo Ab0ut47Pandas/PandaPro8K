@@ -1,25 +1,25 @@
-> Earlier research notes. Some status statements predate later tests. See [current results](../docs/results.md).
+> October 20, 2026 · Stock 8BitDo test. [See the later results](../docs/results.md).
 
-# Ultimate 2 Wireless: extra buttons in XInput
+# Could I see PL, PR, L4 and R4 in XInput?
 
-Tested on October 20, 2026, over the included 2.4 GHz receiver in XInput mode (USB VID 2DC8, PID 310B).
+I used the Ultimate 2 Wireless with its included 2.4 GHz receiver in XInput mode (USB VID 2DC8, PID 310B).
 
-The user pressed PL, PR, L4 and R4 separately several times, followed by A and B as controls. The read-only capture lasted 41.91 seconds.
+I pressed PL, PR, L4 and R4 one at a time, several times each. Then I pressed A and B so I'd know the recorder was picking up buttons. The read-only recording lasted 41.91 seconds.
 
-## Observations
+## What showed up
 
-- XInput captured A press/release and B press/release. No other button or axis state changes appeared.
-- Windows Raw Input captured 6,184 gamepad reports. Their three distinct payloads represented idle, A and B. No additional button bits changed.
-- No input events arrived from the receiver's keyboard, mouse or consumer-control interfaces during the capture.
-- A passive read of the receiver's vendor HID interface received no reports.
-- The probe reported no errors. All diagnostic readers were stopped afterward.
+- XInput picked up A and B going down and coming back up. No other buttons or axes changed.
+- Windows Raw Input saw 6,184 gamepad reports. Every one matched one of three states — idle, A or B. No other button bits changed.
+- I got nothing from the receiver's keyboard, mouse or consumer-control interfaces.
+- The vendor HID interface was quiet when I listened without sending it anything.
+- The probe finished without errors. I stopped all the readers afterward.
 
-## What this establishes
+## What that meant for a remapper
 
-With the current controller configuration, the monitored XInput and HID input paths did not expose independent PL, PR, L4 or R4 states. A straightforward remapper therefore has no independent extra-button signals to combine with the finer stick output previously measured in XInput.
+In this setup I couldn't see PL, PR, L4 or R4 separately through XInput or the HID paths I checked. I had the finer XInput sticks but no extra button presses for a simple remapper to pass along.
 
-This does not rule out a vendor command that requests button state, another transport path, or firmware changes. Those possibilities remain unverified. A silent vendor interface during passive reading does not establish that it cannot return state when queried.
+The vendor interface might answer a direct request, or the buttons might be available over another connection or with a firmware change. I didn't test those possibilities here.
 
-The earlier DInput capture exposed 8-bit stick fields, while the earlier XInput sweep produced thousands of distinct values per stick axis. Scaling the captured DInput values to a wider number format would not recover missing stick positions. Circularity correction is a separate operation and does not restore resolution.
+DInput gave me 8 bits per stick axis in the earlier capture. In XInput I saw thousands of positions. Scaling the DInput values up or correcting circularity wouldn't bring back the missing positions.
 
-No controller settings, firmware or drivers were changed by this test. Raw capture: `work/xinput_extra_inputs_ready2.json` in this workspace.
+I left the controller settings, firmware and drivers alone. The raw recording is `work/xinput_extra_inputs_ready2.json`.

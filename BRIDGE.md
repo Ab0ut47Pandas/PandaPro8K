@@ -1,34 +1,40 @@
-# Panda Pro 8K · Legacy Windows bridge
+# The older Panda Pro 8K bridge for Windows
 
-Looking for the native HID firmware installer? [Open Studio Ready](README.md). The steps below apply only to the virtual controller bridge.
+Here for the firmware? [Start with Studio Ready](README.md). This page covers the older virtual controller setup.
 
-Panda Pro 8K is an experimental Windows bridge for the GameSir G7 Pro 8K PC/Aimlabs controller. It keeps the controller in its normal XInput/GameSir Connect mode, reads the extra controls and motion data from GameSir's enhanced HID report, and presents the combined state to Steam as a virtual DualSense Edge.
+Before I changed the firmware, I tried getting the best of both controller modes in software. XInput gave me fast sticks and triggers, but I still wanted Steam to see the two rear paddles, two top buttons and gyro.
 
-The immediate goal is simple: retain the controller's fast standard-control path while making the two rear paddles, two top buttons, and gyro available to Steam Input.
+The bridge leaves the GameSir G7 Pro 8K PC Aimlabs in normal XInput mode. It reads the extras from GameSir's enhanced HID report, combines them with XInput and gives Steam a virtual DualSense Edge.
 
 This is an independent community project. It is not affiliated with or supported by GameSir, Valve, Sony, Nefarius, or the HIDMaestro project.
 
-## Current status
+## What worked on my PC
 
-The bridge is usable on the development controller, but it should still be treated as an early test release.
+I used this on my own controller. It's still an early test build.
 
 - Normal controls come from XInput.
 - L4, R4, M1/L5, M2/R5, gyro, and accelerometer data come from enhanced report `0x12`.
 - The virtual controller is a DualSense Edge created through HIDMaestro.
 - HidHide keeps the physical GameSir and virtual Edge away from games while Steam remains allowlisted.
 - Steam Input can then expose its normal Xbox output to games, so games generally retain Xbox button prompts.
-- Physical XInput is read at the full rate supplied by the controller. Virtual output can be switched live between 250, 500, 1,000, 2,000, 4,000, 5,000, and 8,000 Hz, or left uncapped. The selected rate is saved for the next launch.
-- Since v0.4.1, virtual output has its own fixed-rate clock. It repeats the latest complete state at the selected target instead of waiting for another changed source packet. The **Virtual submits** card and logs show this actual submission cadence.
-- Disconnect/reconnect handling recreates the virtual controller and restarts the enhanced reader without intentionally restarting Steam.
-- The default **GameSir labels** face layout corrects the observed A/B and X/Y XInput pairs before both the monitor and virtual Edge output. **Raw XInput** remains available from the header for profiles that already report conventional face bits.
+- The bridge reads XInput as fast as the controller supplies it. You can change virtual output while playing and Panda remembers the setting. Choose 250, 500, 1,000, 2,000, 4,000, 5,000 or 8,000 Hz, or leave it uncapped.
+- Since v0.4.1, a separate clock sends the latest complete state even if it hasn't changed. **Virtual submits** and the logs tell you how often it went out.
+- If you lose the connection, Panda tries to bring back the virtual controller and enhanced reader without restarting Steam.
+- The **GameSir labels** option corrects the A/B and X/Y swaps I saw in XInput. If your profile already reports them correctly, pick **Raw XInput**.
 
-Battlefield 6 is no longer being used as a bridge-stability test. Its phantom firing occurred with Panda stopped, no virtual DualSense present, and the physical controller connected directly to Steam in Logo+A mode. An independent SDL trace held both physical triggers at zero with no button transitions during the failure. Players have reported the same Battlefield behavior with [Steam, PlayStation, Xbox, Nacon, 8BitDo, and GameSir controllers](https://forums.ea.com/idea/battlefield-6-bug-reports-en/steam-controller-randomly-shoots-on-its-own-/13521083), and EA has said those reports were forwarded to the game team. The 4,000 and 5,000 Hz sessions happened to expose the Battlefield bug, but they did not cause it.
+### Why I stopped testing with Battlefield 6
 
-Rates above 1,000 Hz remain experimental because the complete matrix still needs to be repeated in unaffected games and on more PCs. That is a validation gap, not evidence that high-rate Panda output caused Battlefield's phantom trigger.
+I first saw phantom firing at 4,000 and 5,000 Hz. Then I got it again with Panda closed, no virtual pad and the physical controller connected straight to Steam in Logo+A mode. Both triggers stayed at zero in a separate SDL trace. There were no button transitions either.
 
-Browser polling pages and stick-rate testers often report fewer events because they count changed values after Steam Input rather than every virtual HID submission. A lower number there does not override Panda's submission counter, and Panda's counter does not claim that the physical stick produced that many distinct positions. Source freshness and output cadence are separate measurements.
+[Players using several other controllers reported it too](https://forums.ea.com/idea/battlefield-6-bug-reports-en/steam-controller-randomly-shoots-on-its-own-/13521083). EA said it passed those reports along to the game team. I still don't know what caused it, but it can happen without the bridge.
 
-The 8,000 Hz preset is intentionally CPU-heavy: the development PC used about one logical CPU core to poll XInput and service the virtual clock. Lower targets and future scheduler work may reduce that cost; testers should record CPU use alongside rate results.
+### Picking a rate
+
+I'd start at **1,000 Hz**. I still need to repeat the faster tests on other PCs and in games where I haven't seen the trigger issue.
+
+A browser test might count only changes that made it through Steam Input. Panda counts every submission, even when two in a row carry the same position. Both counters can be right.
+
+At 8,000 Hz, polling XInput and running the output clock took about one logical core on my PC. If you're comparing rates, jot down CPU use too.
 
 ## Requirements
 
@@ -39,13 +45,13 @@ The 8,000 Hz preset is intentionally CPU-heavy: the development PC used about on
 - [.NET 10 Desktop Runtime, x64](https://dotnet.microsoft.com/download/dotnet/10.0)
 - GameSir Connect for controller firmware, polling-rate, and profile configuration
 
-Secure Boot can remain enabled. The old Xbox Extended Feature Support driver is not required for this bridge.
+You can leave Secure Boot on. You don't need the old Xbox Extended Feature Support driver.
 
 ## Installing a release
 
-The complete prerequisite, controller-configuration, SmartScreen, first-launch, verification, and everyday-use instructions are in [INSTALL.md](INSTALL.md).
+[INSTALL.md](INSTALL.md) walks through the first launch, SmartScreen, how to check the controls and what to do the next time you play.
 
-The short version:
+If you've set it up before, here's the short version.
 
 1. Install HidHide and the .NET 10 Desktop Runtime, restarting Windows if requested.
 2. In GameSir Connect, select normal XInput mode and the preferred hardware report rate.
@@ -54,11 +60,11 @@ The short version:
 5. Right-click `Install.ps1`, choose **Run with PowerShell**, and use the new **Panda Pro 8K** desktop shortcut.
 6. Allow the launcher to restart Steam, approve UAC, and leave Panda open while playing.
 
-Use the **Output** menu in the app header to change the virtual submission target. A live change affects Panda immediately. Restart through the desktop shortcut before a formal test so Steam is also launched with the corresponding `controller_rate` interval.
+Change **Output** in the header to try another rate right away. Before recording a result, restart Panda from the desktop shortcut so Steam picks up the matching `controller_rate` interval.
 
-If Steam is already open, the launcher asks before closing and reopening it. Close any running game first. The restart gives Steam the correct device filter from the beginning of its session.
+Close your game first. If Steam is running, the launcher asks before restarting it so the device filter takes effect from the start.
 
-Windows may show a SmartScreen warning because the application executable is not code-signed. The source and release build recipe are included so the package can be inspected or built locally.
+The app is unsigned, so you might see SmartScreen. You can inspect the source and build it yourself using the commands below.
 
 ## What the bridge does
 
@@ -77,13 +83,13 @@ GameSir HID report 0x12 -- four extras, gyro, accelerometer ------+--> Panda Pro
                                                                        game
 ```
 
-HidHide performs the device isolation. Panda Pro 8K, GameSir Connect, and Steam are allowlisted; other programs see only the controller Steam exposes. Existing HidHide entries are preserved, and entries added by the bridge are removed on a normal exit.
+HidHide lets Panda, GameSir Connect and Steam see the hidden devices. Games see the controller Steam gives them. On a normal exit Panda removes only the entries it added.
 
 ## Device and report mapping
 
 The current build recognizes GameSir VID `3537` with PID `10C5` (wired) or `10C6` (2.4 GHz dongle) in XInput mode.
 
-The bridge sends the nonpersistent `0F F2` heartbeat to the vendor collection and reads 64-byte report `0x12`:
+The bridge sends the nonpersistent `0F F2` heartbeat to the vendor collection. Here’s how it maps the four extras in the 64-byte `0x12` report.
 
 | Enhanced field | Physical control | Virtual Edge control |
 |---|---|---|
@@ -92,11 +98,11 @@ The bridge sends the nonpersistent `0F F2` heartbeat to the vendor collection an
 | Byte 63, bit `0x01` | Top-left extra | Left secondary paddle/Fn input |
 | Byte 63, bit `0x02` | Top-right extra | Right secondary paddle/Fn input |
 
-The motion fields and capture evidence are documented in [PROTOCOL.md](PROTOCOL.md) and [TEST_RESULTS.md](TEST_RESULTS.md). Repeatable high-rate testing is laid out in [RATE_TESTING.md](RATE_TESTING.md).
+For the byte layout and the tests behind it, see [PROTOCOL.md](PROTOCOL.md) and [TEST_RESULTS.md](TEST_RESULTS.md). If you're comparing rates, follow [RATE_TESTING.md](RATE_TESTING.md).
 
 ## Building
 
-Clone the repository with its HIDMaestro submodule:
+Clone the repository with its HIDMaestro submodule, then run the build script.
 
 ```powershell
 git clone --recurse-submodules https://github.com/Ab0ut47Pandas/PandaPro8K.git
@@ -104,9 +110,9 @@ cd PandaPro8K
 .\scripts\build-release.ps1
 ```
 
-The build requires Visual Studio 2022 Build Tools with the C++ toolchain, Windows 11 SDK/WDK `10.0.26100`, and the .NET 10 SDK. Output is written to `artifacts`.
+I built this with Visual Studio 2022 Build Tools (C++), Windows 11 SDK/WDK `10.0.26100` and the .NET 10 SDK. Look in `artifacts` for the output.
 
-The HIDMaestro submodule points to a small project fork. Its added `SubmitRawReport` overload allows a caller to select an explicit HID report ID for descriptors containing more than one input report.
+I used a small fork of HIDMaestro. Its extra `SubmitRawReport` overload lets you pick a report ID when the descriptor has more than one input report.
 
 ## Repository layout
 
@@ -114,22 +120,22 @@ The HIDMaestro submodule points to a small project fork. Its added `SubmitRawRep
 - `src/bridge/panda_enhanced_stream.cpp` — enhanced GameSir HID reader
 - `src/hidmaestro/PandaEdge` and `PandaHidMaestro` — earlier command-line prototypes
 - `tools` — capture and timing utilities used during diagnosis
-- `src/driver` — abandoned custom KMDF prototype retained as research; the current bridge does not install it
+- `src/driver` — old KMDF prototype I kept for reference. The current bridge doesn't install it
 - `PROTOCOL.md`, `TEST_RESULTS.md`, `RESEARCH_LOG.md` — hardware findings and the test chronology
 
-Every maintained diagnostic program is documented in [tools/README.md](tools/README.md). Release pages also provide a prebuilt tools ZIP containing the .NET/native utilities plus the original Python and USBPcap helpers.
+[The tools guide](tools/README.md) explains which diagnostic to run. The separate tools ZIP includes the compiled .NET and native utilities, Python scripts and USBPcap helpers.
 
-Sanitized historical JSON captures are available as a separate release asset and are indexed in [CAPTURES.md](CAPTURES.md). Raw PCAPs and local diagnostic logs are deliberately excluded. They can contain controller serial numbers, unique Windows device paths, foreground-window titles, complete USB topology, and unrelated traffic from other devices on the same hub. The public tools redact identifiers by default, and the decoded findings needed to reproduce the work are kept in the repository.
+[CAPTURES.md](CAPTURES.md) lists the sanitized JSON sessions you can download. I left out raw PCAPs and logs because they can expose serial numbers, device paths, active window titles, USB topology and traffic from other devices. The public tools redact identifiers by default. Please check anything you share.
 
 ## Supporting another controller
 
-The input-source menu selects an XInput slot; it does not load another controller protocol. The current backend is specific to GameSir `3537:10C5` and `3537:10C6` plus enhanced report `0x12`.
+Choosing another XInput slot won't teach Panda how to read a different pad. The bridge expects GameSir `3537:10C5` or `3537:10C6` and enhanced report `0x12`.
 
-A different controller needs its own device identity, initialization sequence, report decoder, extra-button mapping, and reconnect tests. Generic XInput alone cannot expose independent paddles or gyro. Use the [controller support request](https://github.com/Ab0ut47Pandas/PandaPro8K/issues/new?template=controller-support.yml) template and attach only reviewed, sanitized diagnostics.
+For a new pad I'll need its device ID, startup sequence, report layout, button mapping and reconnect tests. XInput alone doesn't give me separate paddles or gyro. [Request support here](https://github.com/Ab0ut47Pandas/PandaPro8K/issues/new?template=controller-support.yml) and check any attachments for private information.
 
 ## Known limitations
 
-- Only one physical G7 Pro 8K PC/Aimlabs unit has been characterized in depth.
+- I've tested one G7 Pro 8K PC Aimlabs in depth.
 - GameSir may change report behavior in future firmware.
 - Motion scale, polarity, and exact accelerometer axis order still need controlled calibration.
 - The virtual controller is a DualSense Edge because Steam already understands its extra inputs. Native games that bypass Steam Input may show PlayStation prompts or ignore Edge-only controls.
@@ -145,4 +151,4 @@ A different controller needs its own device identity, initialization sequence, r
 
 ## License
 
-Panda Pro 8K is released under the MIT License. The experimental Microsoft-derived driver files under `src/driver` remain covered by the Microsoft Public License. Dependencies and copied sample material retain their original notices; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Panda Pro 8K is released under the MIT License. The experimental Microsoft-derived driver files under `src/driver` remain covered by the Microsoft Public License. Dependencies and copied sample material keep their own notices. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

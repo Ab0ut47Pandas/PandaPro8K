@@ -1,10 +1,10 @@
-# The other questions we checked
+# A few things I wanted to check along the way
 
 ## 8BitDo Ultimate 2 Wireless
 
-This started with an Ultimate 2 Wireless and its own 2.4 GHz receiver. We wanted the independent extra controls in Steam without losing the finer stick output.
+I started with an Ultimate 2 Wireless and its own 2.4 GHz receiver. I wanted to bind the extra buttons separately in Steam and keep the finer stick output I got in XInput.
 
-On the tested unit, native DInput used four 8-bit axis fields with range 0–255. The descriptor confirmed that limit; the sweep captured all 256 values on one axis. XInput sweeps captured thousands of different codes per axis.
+On mine, DInput gave each of the four axes 8 bits (0–255). I checked the descriptor and hit all 256 values on one axis in a sweep. In XInput I saw thousands of different codes per axis.
 
 | Axis | DInput codes observed | XInput codes observed |
 | --- | ---: | ---: |
@@ -13,33 +13,33 @@ On the tested unit, native DInput used four 8-bit axis fields with range 0–255
 | RX | 255 | 2,441 |
 | RY | 255 | 2,468 |
 
-The DInput path still delivered about 1,000 reports/sec. Rate and resolution are separate. Those XInput counts came from different manual sweeps, so they aren't maximum-resolution specifications or a measure of sensor accuracy.
+DInput still sent about 1,000 reports a second. How often a position arrives and how precisely the report describes it are separate questions. I moved the sticks by hand for each XInput run, so the counts aren't a maximum or a measure of accuracy.
 
-In a separate XInput test, PL, PR, L4 and R4 produced no independent states in the monitored XInput, Raw Input, keyboard, mouse or consumer-control paths. A/B controls did register. The passively opened vendor collection was silent. That limits a straightforward remapper; it doesn't rule out an undiscovered vendor request or firmware route.
+I tried PL, PR, L4 and R4 separately in XInput. A and B showed up, but I couldn't find the four extras in XInput, Raw Input, keyboard, mouse or consumer controls. The vendor collection stayed quiet when I just listened. A simple remapper would need something to read. There could still be a vendor request or firmware option I missed.
 
-Making an 8-bit number bigger in software can't recover positions discarded before transmission. Circularity correction can change the response shape, but it doesn't restore lost resolution. No 8BitDo firmware was changed.
+Scaling an 8-bit value up can't bring back positions the pad left out. Circularity correction changes the shape of the response, but you still have the same number of steps. I didn't change any 8BitDo firmware in these tests.
 
 ## Is DInput inherently limited to 8 bits or 100 Hz?
 
-We didn't establish a universal limit like that. The firmware, actual HID report and selected backend matter. The 8BitDo's 8-bit fields and the GameSir's slower native state were specific observations on those devices.
+I wouldn't generalize from these two controllers. The firmware, what's actually in the HID report and how the app reads it all matter.
 
-The GameSir extended native report already has four signed 16-bit axes. The patched physical native recordings demonstrate roughly 4,000 fresh changed states/sec on this setup. Calling the mode DInput doesn't describe every stage Steam uses to read it.
+The GameSir extended report already carries four signed 16-bit axes. On this setup I recorded roughly 4,000 fresh changes a second in patched native mode. Calling it DInput tells you very little about how Steam gets those values.
 
-## Steam
+## How much of that does Steam see?
 
-The inspected Steam client binary contained `controller_rate` and a help string describing a default active interval of 2,000 microseconds / 500 Hz. That finding establishes the string in that build. It doesn't establish the runtime value, a hard ceiling for every backend, or the game-facing output rate in this firmware test.
+In the Steam build I checked, the help text for `controller_rate` listed a default active interval of 2,000 microseconds (500 Hz). That tells me what the help text said. I didn't measure the live setting, a limit for every input backend or what reached the game in this test.
 
-The existing PandaPro8K bridge has its own submission-rate work documented elsewhere in the repository. Virtual submissions, physical fresh state, Steam processing and a game's reads are different measurements. This firmware release measures the physical side.
+Here I counted fresh input from the physical controller. The [bridge tests](../../../RATE_TESTING.md) also count how often Panda sends virtual reports. Steam can process those at its own pace, and the game gets another say in how often it reads them.
 
-## Why fast XInput doesn't need a loophole
+## Can XInput keep up?
 
-[XINPUT_GAMEPAD](https://learn.microsoft.com/en-us/windows/win32/api/xinput/ns-xinput-xinput_gamepad) already has signed 16-bit stick fields. A 4,096-code axis fits without changing that format. Calling XInputGetState very often doesn't prove the controller produced that many new states; the returned values need to change.
+[XINPUT_GAMEPAD](https://learn.microsoft.com/en-us/windows/win32/api/xinput/ns-xinput-xinput_gamepad) already uses signed 16-bit stick fields. An axis with 4,096 possible values fits just fine. To measure fresh states you have to count changes in the values you get back. You can call `XInputGetState` thousands of times and read the same position every time.
 
 High-speed USB can service interrupt endpoints in 125-microsecond microframes. Full speed has a minimum 1 ms interrupt interval. The controller, firmware, radio and host still need to supply fresh data at that rate. [Microsoft's endpoint documentation](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/usbspec/ns-usbspec-_usb_endpoint_descriptor) explains the speed-dependent interval rules.
 
 ## When does more become overkill?
 
-For a simple model where changes arrive randomly relative to a periodic report, average waiting time is half a report interval:
+Suppose the controller sends reports at regular intervals and you move the stick at a random point between two reports. On average you'll wait half an interval for the next one.
 
 | Fresh rate | Interval | Average wait in that model |
 | --- | ---: | ---: |
@@ -49,12 +49,12 @@ For a simple model where changes arrive randomly relative to a periodic report, 
 | 4,000 Hz | 0.25 ms | 0.125 ms |
 | 8,000 Hz | 0.125 ms | 0.0625 ms |
 
-That makes 100 to 1,000 Hz a much bigger change than 4,000 to 8,000 Hz. It's a timing model, not a measured controller latency or a claim about what every person can feel.
+Going from 100 to 1,000 Hz saves a lot more waiting time here than going from 4,000 to 8,000 Hz. This calculation can't tell you the controller's actual latency or whether you'd feel the difference.
 
-Useful stick precision depends on noise, mechanics, calibration, dead zones, filtering and the game's response curve. A 16-bit packet field doesn't establish 16 useful sensor bits. The sensible goal here was to preserve the existing axes and remove a measurable firmware bottleneck, then check the resulting reports.
+The same goes for precision. A 16-bit field leaves room for plenty of positions, but noise, mechanics, calibration, dead zones, filtering and the game's response curve all matter. I wanted to keep the existing axes, remove the delay I'd measured in firmware and see what came through.
 
 ## Battery and Connect
 
-Battery life hasn't been measured. The receiver patch reuses an existing fast radio buffer, but that alone doesn't prove zero battery impact. The earlier controller timing change increases legacy wireless state opportunities. A controlled stock/patched runtime comparison is still needed.
+I haven't run the battery down on stock and patched firmware to compare them. The receiver reuses a fast radio buffer, but the earlier controller change also lets it update the older wireless state more often. I don't know what that costs in battery life yet.
 
-Connect's known version, active-profile and bounded settings reads still worked in normal XInput mode after the receiver patch. Full GUI editing, calibration and update behavior weren't tested. A firmware update from Connect could overwrite these modifications.
+After the receiver patch I could still read the version, active profile and the settings I checked in normal XInput. I didn't test every edit in the Connect app, calibration or firmware updates. Updating through Connect could overwrite the patches.

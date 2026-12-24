@@ -1,8 +1,8 @@
-# Output-rate test plan
+# Comparing bridge output rates
 
-The rate selector is intended to turn the earlier one-off builds into a repeatable test matrix. A result is useful only when the physical controller setting, Panda target, Steam interval, game, and connection type are recorded together.
+I used to build a separate executable for each rate. Now you can use the selector and repeat the same run. Write down the GameSir hardware setting, Panda's output target, Steam interval, game and connection type so someone else can repeat it.
 
-Battlefield 6 is excluded from this matrix. It reproduced the same phantom firing with Panda stopped, no virtual controller present, and neutral physical trigger traces. Public reports show the same game bug across several unrelated controller brands. Battlefield can still be used to reproduce the game defect, but it cannot pass or fail a Panda output rate.
+Please leave Battlefield 6 out of this comparison. I got the same phantom firing with Panda closed, no virtual pad and neutral physical triggers. Players have seen it on other controllers too. It's a useful way to reproduce that issue, but a poor way to judge a bridge rate.
 
 ## Before each run
 
@@ -13,9 +13,9 @@ Battlefield 6 is excluded from this matrix. It reproduced the same phantom firin
 5. Open Panda's logs folder and note the new log filename.
 6. Launch the game through Steam.
 
-Do not switch rates during the actual run. Live switching is available for diagnosis, but it leaves Steam at the interval selected when its current session began.
+Keep one rate for the whole run. You can switch it live while troubleshooting, but Steam keeps the interval it started with.
 
-## Matrix
+## Rates to try
 
 | Panda target | Steam interval | Insurgency: Sandstorm | Second unaffected Steam Input game | Reconnect test |
 |---:|---:|---|---|---|
@@ -28,7 +28,7 @@ Do not switch rates during the actual run. Live switching is available for diagn
 | 8,000 Hz | 125 µs | Output clock verified; game run open | Open | Open |
 | Uncapped | 0 | Open | Open | Open |
 
-## Minimum run
+## What to do at each rate
 
 - Five minutes of normal movement and aiming.
 - Repeated full and partial analog trigger pulls.
@@ -37,9 +37,9 @@ Do not switch rates during the actual run. Live switching is available for diagn
 - One controller power cycle or cable reconnect while Steam remains open.
 - At least one respawn or level transition so game-state changes are covered.
 
-Stop the run immediately if a trigger or another control sticks. Alt-tab without touching the controller, copy Panda diagnostics, and preserve the newest log. Note the wall-clock time as closely as possible so the event can be lined up with the five-second rate entries.
+**Stop as soon as a trigger or button sticks.** Take your hands off the controller, Alt+Tab out and copy Panda's diagnostics. Save the latest log and note the time as closely as you can. That'll help me line up the issue with the five-second rate entries.
 
-## Result template
+## Copy this into your report
 
 ```text
 Controller firmware:
@@ -59,6 +59,6 @@ Failure time and symptom:
 Log filename:
 ```
 
-Stick-change and trigger-change counters are movement-dependent. They are useful for comparing the source data during the same motion, but they are not substitutes for the **Virtual submits** rate or a raw USB endpoint measurement.
+For a fair comparison, repeat the same movement. The stick and trigger counters depend on how much you move them.
 
-ControllerMeta and similar pages may count only values that changed after Steam Input. Record their result, but do not label it the virtual HID submission rate. The Panda log is the source for bridge submissions; raw capture is the source for physical USB transport.
+Keep each reading with its source. Use the Panda log for **Virtual submits** and a raw USB capture for the physical endpoint. ControllerMeta and similar sites can count only changes that make it through Steam Input. Include those numbers separately.

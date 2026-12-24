@@ -1,16 +1,16 @@
-# Assembly and original analysis
+# Reading the assembly notes
 
-The `.s` file is the receiver's actual replacement block plus the two rate-instruction probes. The short disassembly excerpts show the reviewed modified regions. They omit the original PC's file paths.
+Start with the `.s` file for the receiver's replacement block and the two rate probes. The short disassembly excerpts show just the regions I checked, with local paths removed.
 
-`original/` preserves the offline analysis scripts used to reach the candidates. These are source for review, with the old workspace-relative layout retained. They require decoded firmware, startup-region maps, vendor-objdump output and assembler probes generated locally. They don't access hardware. They are not the portable release entry point.
+I kept the original folder layout in `original/` so you can follow the offline work. The scripts expect locally generated firmware files, startup maps, vendor-objdump output and assembler probes. They don't touch hardware. For a portable way to reproduce the tested packages, see `../tools/patch_firmware.py`.
 
-The toolchain used `pi32v2`, CPU `r3`, from the JL703N / BR27 vendor SDK. The assembly command was:
+I used the JL703N / BR27 SDK's `pi32v2` toolchain with CPU `r3`. Here's the assembly command.
 
 ```text
 clang -target pi32v2 -mcpu=r3 -c receiver-native-rate.s -o receiver-native-rate.o
 llvm-objdump -d -mcpu=r3 -print-imm-hex receiver-native-rate.o
 ```
 
-Full SDK/toolchain binaries and GameSir application images aren't included. The exact XOR patcher in `../tools/patch_firmware.py` reproduces the tested full-package hashes without needing the toolchain or research directory structure.
+You'll need your own SDK and GameSir images to repeat the assembly work. The XOR patcher can reproduce the tested full-package hashes without that toolchain or the old workspace layout.
 
-The receiver candidate validation in `../evidence/receiver-candidate-validation.json` records the decoded native hat targets, reachable instruction checks, preserved-register tests and 1,625 axis-vector checks. That file was created before flashing, so its original status says offline/not flashed. The subsequent hardware result is recorded in `../evidence/final-validation.json` and `../docs/results.md`.
+Why does `../evidence/receiver-candidate-validation.json` still say offline? I wrote it before flashing. It covers the native hat targets, reachable instructions, preserved registers and 1,625 axis vectors. For what happened on hardware, see `../evidence/final-validation.json` and the [results](../docs/results.md).

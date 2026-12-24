@@ -1,12 +1,14 @@
-# G7 Pro 8K PC controller 2.4.2 and receiver 1.4.2
+# The first offline tests with controller 2.4.2 and receiver 1.4.2
 
-> This page records an earlier No_Key study. For the later Key packages and hardware results, see the [Studio 0.5 guide](README.md).
+> Looking for the files I actually ran on hardware? See the [Studio guide](README.md) for the later `_Key` tests.
 
-**Offline evidence only, December 24, 2026. No hardware writes.** GameSir Connect 1.17.12 shipped two variants per device. The signed installer's embedded files matched this PC's package folder. The Connect log for the actual pair recorded Key files for both components. This experiment covers only the separate No_Key variants. The common version number, USB revision and file length cannot establish interchangeability. Do not use the older flashing instructions for these files.
+**I didn't flash either device in this December 24, 2026 experiment.** GameSir Connect 1.17.12 shipped two variants for each device. The files in the signed installer matched the ones on my PC. Connect's update log showed it used Key for both devices. Here I looked at the separate No_Key files.
 
-## What changed since the working build
+**Don't use the older flashing instructions with these files.** Even the same version number, USB revision and file size can't tell you whether the variants are interchangeable.
 
-The Key variant predates this update. The [October 21 release](https://github.com/Ab0ut47Pandas/PandaPro8K/tree/native-hid-research-2026-10-21/research/native-hid) and the local update logs establish three separate milestones.
+## What I had to compare against
+
+Key packages were already around before this update. The [October 21 release](https://github.com/Ab0ut47Pandas/PandaPro8K/tree/native-hid-research-2026-10-21/research/native-hid) and the local update logs show where each set of files came from.
 
 | Controller / receiver | Inputs used for the edits | Best evidence |
 | --- | --- | --- |
@@ -14,9 +16,9 @@ The Key variant predates this update. The [October 21 release](https://github.co
 | 2.3.9 / 1.3.9 | Key / Key | Both preserved candidate files and source packages match the local December 13 manifests. Offline checks only. |
 | 2.4.2 / 1.4.2 | No_Key / No_Key | The four edits were evaluated offline on this variant. The Key packages installed by Connect are stock. No modified Key package was submitted or rejected for these versions. |
 
-In October the work started from specific, already-built GameSir packages. The [published deltas](../docs/patches.md) reproduce those exact results. They do not locate the equivalent report logic in a different build. The original research records include a key-recovery step. This port did not repeat it. The absence of a current Key candidate reflects the scope of this experiment. No finding here establishes a new production requirement, a new signature check or deliberate targeting of the project.
+The October [patches](../docs/patches.md) reproduce changes to specific GameSir files. They can't find the same report code in a different build. I didn't repeat the key-recovery step described in the original notes. I'd only looked at No_Key for this experiment, so I didn't have a new Key candidate yet. I saw no evidence here of a new production requirement, an extra signature check or a change aimed at this project.
 
-The [capture index](../evidence/capture-index.json) and all seven native HID summaries matched the tagged GitHub release. Replaying the archived reports through Studio reproduced every published one-second stick-change count. The old stock wireless recording has a long idle start, so the table uses seconds 29 through 38 for that recording and seconds 1 through 10 for the other recordings. These are ten-second motion windows on one pair.
+I checked the [capture index](../evidence/capture-index.json) and all seven native HID summaries against the tagged release. Studio got the same stick-change count for every second when I replayed the reports. The stock wireless recording starts with a long pause, so I used seconds 29 through 38 for that one and 1 through 10 for the rest. Each row covers ten seconds of movement on the same pair.
 
 | Recorded state | USB stick changes/s | Wireless stick changes/s |
 | --- | ---: | ---: |
@@ -24,7 +26,7 @@ The [capture index](../evidence/capture-index.json) and all seven native HID sum
 | October final patched pair, wireless after cold reconnect | 3,999.9 | 3,983.3 |
 | December stock 2.4.2 / 1.4.2 | 1,000.2 | 100.0 |
 
-The October wired baseline already had the controller's radio timing edit. The October wireless baseline was fully stock. With the final controller and the old stock receiver, the same ten-second window measured 496.8 wireless changes/s. That intermediate result is why the receiver matters to the original 4 kHz goal.
+The October wired baseline already had the radio timing change. The wireless baseline was fully stock. With the finished controller patch and the old stock receiver, I got 496.8 wireless changes/s over the same ten seconds. That's why I went back to look at the receiver.
 
 ## Four edits
 
@@ -35,13 +37,13 @@ The October wired baseline already had the controller's radio timing edit. The O
 | Receiver | `0x6001650` | `0x1550` | Start the non-mode-12 clamp decision at zero. Preserve the mode-12 branch, special override and high-speed mode mask. |
 | Receiver | `0x60058ac` | `0x57ac` | Replace 40 bytes of native axis copying. Read four halfwords from context + `0x62` and write the same big-endian report fields. |
 
-The addresses are specific to the application images listed in the [controller checks](data/controller-validation.json) and [receiver checks](data/receiver-validation.json). Do not apply them as offsets in a UFW container.
+These addresses only apply to the application images in the [controller checks](data/controller-validation.json) and [receiver checks](data/receiver-validation.json). **Don't use them as offsets in a UFW file.**
 
 The radio counter is at controller context + `0x138`. The timer uses a base of +`0x130` and increments the halfword at +8 by two. The radio code tests this counter before the 13-byte report check. The wired mode table targets `0x602746c` for mode 11. Its indexed counter at `0x860 × 4` matches the increment helper's +`0x2180`. The helper has one direct call from `0x11fffc`.
 
 The receiver's mode 11 table entry points to `0x6005240`. The normal native builder sets r5 to the report base at context + `0x540`. A branch walk covered 86 instruction addresses including the start of the edit and all 15 hat entries. The builder preserves r5 until the replacement. The [new assembly](receiver-142.s) keeps r1 at context + `0x237` for trigger handling. The XInput builder uses +`0x62` for its four axis reads. No direct branches into the middle of the replaced instructions were found.
 
-## Validation
+## How I checked the builds
 
 - Rebuilding either original package with its own unmodified app produced the original bytes.
 - Both application copies in each experimental package matched. The header, table, flash, directory and application CRC checks passed. All eight non-flash entries were unchanged in each package.
@@ -50,25 +52,25 @@ The receiver's mode 11 table entry points to `0x6005240`. The normal native buil
 - The receiver test interpreted the 18 instructions from the rebuilt disassembly on 625 boundary vectors and 1,000 deterministic random vectors. It checked the order and endianness of all four axes, the entire simulated memory and the preserved r0, r1, r5 and r6 register values. This test covers the replacement block only.
 - Studio requires exact stock and result SHA-256 values, checks in-memory reversal and verifies saved files. The original 2.2.9 and 1.3.5 patch catalog and hardware writer remain separate.
 
-## What Connect verified
+## What Connect logged
 
 Connect 1.17.12 uses a common package to identify a device in recovery. The installed `uDiskDfuUtil.ts` distinguishes a chip mismatch from a package variant mismatch and selects a model package after that check. Its `udiskUpgradWoker.js` then checks the file and queries the target. The worker logs the updater's return value separately from the file load.
 
-On the test PC the package and target IDs matched for both upgrades. Connect recorded these results on December 24, 2026.
+Both upgrades on this PC had matching package and target IDs. Here's what Connect logged on December 24, 2026.
 
 | Target | Common package | Selected package | Previous version | Updater return | Subsequent version |
 | --- | --- | --- | --- | ---: | --- |
 | Controller | JL703N_Key | GS_G7_Pro_CE_DV_V242_Key | 2.2.9 | 0 | 2.4.2 over USB |
 | Receiver | JL703N_Key | GS_G7_Pro_CE_DG_V142_Key | 1.3.5 | 0 | 1.4.2 over wireless |
 
-We did not try No_Key on either device. [JieLi's file reference](https://doc.zh-jieli.com/Tools/zh-cn/firmware_tools/faqs/file_ext_readme.html) describes the inputs to its own production tools. It does not establish that GameSir changed the G7 update requirements. [GameSir's recovery instructions](https://gamesir.com/support/manuals/gamesir-g7-pro-aimlabs-edition) describe vendor updates. A recovery connection can start an update.
+I didn't try No_Key on either device. [JieLi's file reference](https://doc.zh-jieli.com/Tools/zh-cn/firmware_tools/faqs/file_ext_readme.html) describes the inputs to its own production tools. It does not establish that GameSir changed the G7 update requirements. [GameSir's recovery instructions](https://gamesir.com/support/manuals/gamesir-g7-pro-aimlabs-edition) describe vendor updates. A recovery connection can start an update.
 
 ### Vendor file parser
 
-For the [ten recorded file checks](data/vendor-file-checks.json) we used the installed 32-bit DLL with SHA-256 `7e2ac7c2bed6266a391c830699763706d4d5628ce1676cfc31dd763b8d3c7e78`. We verified the runtime, modules and worker files against the signed Connect installer. Each process used only `JL_loadUfwData`, `JL_getUfwPidVid` and `JL_getUfwCrc`. All ten files parsed with the expected product and version labels. The recorded CRC pair was unchanged between each modified file and its corresponding original. Only a complete SHA-256 match identifies a file in Studio. No device calls were made during this check.
+For the [ten recorded file checks](data/vendor-file-checks.json) I used the installed 32-bit DLL with SHA-256 `7e2ac7c2bed6266a391c830699763706d4d5628ce1676cfc31dd763b8d3c7e78`. I checked the runtime, modules and worker files against the signed Connect installer. Each process used only `JL_loadUfwData`, `JL_getUfwPidVid` and `JL_getUfwCrc`. All ten files parsed with the expected product and version labels. The recorded CRC pair was unchanged between each modified file and its corresponding original. Only a complete SHA-256 match identifies a file in Studio. I didn't send any commands to a device during this check.
 
-## What remains unknown
+## What the file checks couldn't tell me
 
-Package acceptance, boot, reconnection, physical recovery, actual rates, Steam Input, rumble, extra buttons, XInput and profile retention are unverified on these experimental images. The [measured stock rates](README.md#what-we-verified) were obtained before this port. Reaching the older pair's roughly 4,000 changes per second is a target.
+I still didn't know whether either device would accept these No_Key images, boot, reconnect or recover. I hadn't tested report rates, Steam Input, rumble, the extra buttons, XInput or profile retention with them. I took the [stock measurements](README.md#what-we-verified) before this port. The older pair's roughly 4,000 changes per second was the goal.
 
-A supported package path for the test pair and a verified recovery method still need investigation before considering any hardware trial. Do not treat either No_Key package as a replacement for a Key package.
+Before a hardware test I'd need to confirm which packages this pair accepts and how to recover it. **Don't substitute a No_Key package for a Key package.**

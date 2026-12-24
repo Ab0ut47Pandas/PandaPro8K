@@ -1,27 +1,29 @@
-# Panda Pro 8K architecture
+# How the Windows bridge works
 
-## Runtime devices
+The bridge answers one question. How do I get the extra buttons into Steam without giving up the fast XInput stick data?
+
+## Which controller each app sees
 
 - Physical controller: GameSir G7 Pro 8K PC/Aimlabs in XInput mode, `3537:10C5` when wired or `3537:10C6` through the 2.4 GHz dongle.
 - Enhanced input: vendor HID collection `FFF0:0040`, activated by the `0F F2` heartbeat and returning report `0x12`.
 - Virtual controller: DualSense Edge created by HIDMaestro.
 - Game-facing controller: Steam Input's normal virtual Xbox controller.
 
-## Data path
+## From a button press to the game
 
 1. A tight XInput loop keeps the newest standard button, stick, and trigger state.
-2. `panda_enhanced_stream.exe` owns the GameSir vendor collection, sustains the heartbeat, and passes decoded extras plus the original report to the main process over stdout.
-3. The bridge merges the newest XInput and enhanced states without maintaining a queue of old frames.
-4. Complete DualSense Edge reports are submitted through HIDMaestro at the user's selected target. The default is 1,000 Hz; presets run from 250 through 8,000 Hz and an uncapped mode is available for diagnosis.
+2. `panda_enhanced_stream.exe` keeps the GameSir vendor collection active with a heartbeat. It sends the decoded extras and original report to the main process over stdout.
+3. Panda combines the latest state from each source. There's no queue of older frames to work through.
+4. HIDMaestro sends complete DualSense Edge reports at the rate you selected. The default is 1,000 Hz. Presets range from 250 to 8,000 Hz, with an uncapped option for diagnostics.
 5. Steam Input reads the Edge and exposes its configured output to the active game.
 
-The enhanced stream is supervised separately. If the controller powers down, the bridge clears the last enhanced state, retries with bounded backoff, reacquires XInput, and recreates the virtual Edge after the physical device returns.
+If the pad switches off, Panda clears the extra inputs so a held button doesn't stay down. It retries the enhanced reader with progressively longer waits up to a limit. When the pad comes back, Panda picks up XInput again and recreates the Edge.
 
-## Visibility
+## Avoiding double input
 
-HidHide isolates both the physical GameSir and the virtual Edge from ordinary applications. The bridge process, enhanced helper, GameSir Connect, and Steam are allowlisted. Steam is also launched with an SDL ignore list for the physical GameSir IDs, preventing Steam from opening both the physical and combined controllers.
+HidHide hides both controllers from ordinary apps. The bridge, its helper, GameSir Connect and Steam can still see them. The launcher also puts the physical GameSir IDs on Steam's SDL ignore list. That's what keeps Steam from opening both pads.
 
-The bridge records which HidHide entries it added and removes only those entries on a normal exit. It does not replace the user's existing HidHide configuration.
+Panda keeps track of which entries it added. On a normal exit, it removes those entries and leaves your existing HidHide settings alone.
 
 ## Input-path rules
 
@@ -43,4 +45,4 @@ The bridge records which HidHide entries it added and removes only those entries
 
 ## Earlier driver prototype
 
-The source under `src/driver` predates the HIDMaestro implementation. It proved that a custom virtual HID path was possible, but distributing a new Windows kernel driver would require a production signing and installation pipeline. It is retained for research and is not built, installed, or needed by the current application.
+I tried a custom virtual HID driver first. It worked, but shipping a Windows kernel driver would mean taking on production signing and installation. The prototype is in `src/driver` for reference. The bridge uses HIDMaestro now and skips that driver entirely.

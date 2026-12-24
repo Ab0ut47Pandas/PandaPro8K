@@ -1,7 +1,7 @@
-# Earlier notes
+# October 20–21 lab notes
 
-These are the research notes from October 20–21, preserved so people can follow how the result was reached. Private paths and device instances were removed. The dated notes include hypotheses, dead ends and statements that were true before later tests.
+I kept the dead ends in here because they explain why I tried the next thing. Each note reflects what I knew at the time. I've removed private paths and device IDs that identify a particular unit.
 
-Use [the current results](../docs/results.md) and [patch description](../docs/patches.md) for the final state. In particular, early statements that no firmware had been flashed, that wireless was untested, or that an r5 write prevented the receiver patch are superseded by the later physical tests and control-flow trace.
+Some of the early notes say I hadn't flashed anything yet, hadn't tested wireless or thought an r5 write blocked the receiver patch. The later hardware runs and control-flow trace settled those questions. Start with the [results](../docs/results.md) and [patch details](../docs/patches.md) if you're looking for what worked.
 
-The full timing records are distributed as a separate captures release asset. The repository holds their index, hashes and summaries rather than large raw recordings or complete vendor firmware.
+The captures ZIP on the research release has the full timing records. The repo has the index, hashes and summaries. The large raw recordings and complete vendor firmware are left out.

@@ -1,12 +1,12 @@
-> Earlier research notes. Some status statements predate later tests. See [current results](../docs/results.md).
+> October 21, 2026 · Wired run on the patched 2.2.9 controller. [See the later results](../docs/results.md).
 
-# Native GameSir HID target: 4,000 fresh updates/sec, at least 4,096 output levels
+# Getting 4,000 fresh stick updates a second over USB
 
-October 21, 2026. Wired target achieved in the saved physical movement test: approximately 4,000 fresh native HID stick states/sec, more than 4,096 exposed codes per axis, all four extra buttons, full axis/trigger travel, and unchanged saved profile/lighting bytes. Normal wired XInput also passed the post-update movement test. The controller-only image preserves gate-2 and removes the native 1-ms report wait.
+I was aiming for 4,000 fresh native HID stick readings a second and at least 4,096 different values per axis. I got both over USB. I also got full stick and trigger travel, all four extra buttons and a clean wired XInput run afterward. My saved profiles and lighting matched byte for byte. This controller build keeps the gate-2 change and removes the separate 1 ms wait for native reports.
 
-Later October 21, the separately authorized receiver experiment also passed: wireless native HID now delivers about 3,979 fresh stick changes/sec, 0.2498-ms median intervals, full ranges and four independent extra buttons after cold reconnection. Wireless XInput and configuration reads passed. See [the current wireless results](wireless-final.md). The wired results below predate that receiver update.
+I ran these tests before touching the receiver. Later that day I tried a separate receiver patch. After a cold reconnect I got about 3,979 wireless changes a second with a median gap of 0.2498 ms. I still had full travel and all four extras. Wireless XInput and settings reads passed too. [Here's the wireless run](wireless-final.md).
 
-## Final wired results
+## Wired readings before and after
 
 | Check | Before native-rate patch | After native-rate patch |
 | --- | --- | --- |
@@ -24,9 +24,9 @@ The native post-update capture contains 175,323 packets over roughly 45 seconds.
 
 These are physical native HID reports observed on Windows. They do not establish Steam/game output rate, button-to-screen latency, or effective sensor accuracy. High-resolution axes are in the existing extended native report; the separate standard generic gamepad descriptor and browser recognition were not changed. The IMU was not modified to sample at 4 kHz. This was a short functional test, not extended stability testing.
 
-Evidence: `native-rate-before-after.json`, `wired-native-baseline-native-rate-postflash.summary.json`, `gate-2-wired-xinput-postnative-rate.summary.json`, and `native-rate-profile-comparison.json`. The post-update native raw capture filename includes `native-rate-postflash`; its inherited internal label still says baseline, so use filename and the explicit before/after mapping rather than that historical label.
+I saved the numbers in `native-rate-before-after.json`, `wired-native-baseline-native-rate-postflash.summary.json`, `gate-2-wired-xinput-postnative-rate.summary.json` and `native-rate-profile-comparison.json`. One naming trap here — the raw `native-rate-postflash` file still says baseline inside. Use its filename and the before/after mapping to tell the runs apart.
 
-## Live transport findings
+## What Windows reported for the USB connection
 
 | Connection, native VID/PID 3537:10B8 | Negotiated speed reported by Windows USB hub | Controller-data interrupt IN 0x82 interval |
 | --- | --- | --- |
@@ -38,11 +38,11 @@ Both connections return a device descriptor with bcdUSB 0x0111. This descriptor 
 
 Evidence: `native-usb-connection.json`, `wired-native-usb-connection.json`. The helper performs only the documented GET_NODE_CONNECTION_INFORMATION_EX and GET_DESCRIPTOR_FROM_NODE_CONNECTION queries against the single verified GameSir hub port. It does not change drivers, USB settings, or firmware.
 
-The first 60-second wired input capture contained approximately 988.6 reports/sec, but only zeroed sticks/buttons. It is valid for report arrival cadence only. A subsequent movement-triggered capture and the user's requested restart both captured physical movement successfully.
+In the first 60 seconds I got about 988.6 reports/sec, but the sticks and buttons all read zero. I could only use that run to count reports. I tried starting the recorder on movement, then restarted the test. Both later runs picked up the sticks.
 
-## Confirmed wired native movement baseline
+## Where I started over USB
 
-The restarted 45-second recording contains 45,120 native reports at 997.1 arrivals/sec. During the moving portion, changed stick states have a median interval of 0.9995 ms and approximately 999.7 changes/sec. This is usable native input at about 1 kHz, not the requested 4 kHz.
+After restarting the recording I got 45,120 native reports over 45 seconds (997.1 arrivals/sec). While I moved the sticks, the median gap was 0.9995 ms and I got about 999.7 changes/sec. That put me at about 1 kHz, a quarter of the way to 4 kHz.
 
 Each axis spans -32768 to 32767. The observed distinct-code counts are LX 17,630, LY 17,847, RX 17,308 and RY 16,795. The exposed axis codes exceed the 4,096-value target. These are distinct output codes from manual movement, not an effective sensor-bit or accuracy measurement.
 
@@ -50,9 +50,9 @@ A and all four extra-button bits were observed independently. Evidence: `wired-n
 
 The USB-speed query measures the negotiated hardware link; it does not establish that software produces or transfers fresh state at every allowed microframe. Merely editing an endpoint interval would not prove 4 kHz fresh input.
 
-## Resolution interpretation
+## What the axis counts tell me
 
-4,096 distinct axis codes correspond to 12 output bits. The existing native extended packet carries four 16-bit axes. The prior gate-2 receiver capture observed 8,014–8,374 distinct codes per axis. That establishes that the report format is not restricted to 4,096 output codes; it does not prove 13 effective sensor bits, physical accuracy, linearity, or noise performance. The target is to preserve the existing high-resolution axis readings while increasing fresh-state delivery.
+It takes 12 bits to represent 4,096 positions. The extended native packet already has four 16-bit axes. I'd seen 8,014–8,374 different codes on each axis in the gate-2 receiver run, so the format could clearly carry more than 4,096. Counting codes can't establish 13 useful sensor bits, accuracy, linearity or noise levels. I wanted to keep those readings and get them more often.
 
 ## Wired XInput comparison
 
@@ -62,7 +62,7 @@ Both modes negotiate high-speed USB on the same hub port, with controller endpoi
 
 Evidence: `wired-xinput-profile-info.json`, `wired-xinput-usb-connection.json`, `gate-2-wired-xinput-comparison-20261021.summary.json`, and `wired-native-windows-poll-query.json`.
 
-## Controller native report wait and new candidate
+## Where I found the 1 ms wait
 
 The producer's mode table directs mode 11 to 0x0602669A. If extended streaming is enabled, 0x060266AE skips report construction while the 32-bit counter at context +0x210C is zero. The counter increment helper at 0x0602DE76 has one direct caller, 0x00120502 in the timer ISR. That call runs after four 250-us ticks or eight 125-us ticks, giving the native report gate a 1-ms cadence. The physical baseline has exactly 1,000 changed states in each of 22 moving 1-second bins, consistent with that gate.
 
@@ -78,7 +78,7 @@ Evidence: `candidate-gate2-native-rate/validation.json`, `candidate-gate2-native
 
 The previous tested gate-2 package is preserved as `GS_G7_Pro_CE_DV_V229_Key-GATE2-ROLLBACK.ufw`; its SHA-256 remains `faee94bd17317f9b26afb1d0d33c8bc2f7980ab50e9a23184bd4c124678f2cd8`. The verified stock restore remains in `outputs/gamesir-firmware-test/`.
 
-## Receiver investigation, subsequently validated
+## What I found on the receiver and checked later
 
 The receiver speed-selection helper at 0x06001540 checks a mode whitelist mask 0x0805 and a rate helper at 0x0600416E. The rate helper clamps its result to 8 while the extended HID flag at receiver context +0x518 is set. A receiver-only patch now removes that native clamp in the non-mode-C branch, using the existing high-speed selection logic. Hardware native queries confirm high speed, including after cold reconnection. The existing whitelist already includes native mode 11 and was not changed.
 
@@ -86,7 +86,7 @@ The receiver's fast stick queue updates signed axes at context +0x50. Its stock 
 
 The controller's direct-USB HID builder is at 0x060269BE, with four 16-bit axes copied directly from the controller context around +0x170 at 0x0602711C. This avoids the receiver's legacy wireless snapshot. Its common USB report producer starts at 0x06026160 and consults profile-rate helper 0x0600363E. The wired high-speed transport is already available, so this is currently the more direct 4 kHz investigation path.
 
-## Native input activation
+## How native input starts
 
 SDL's GameSir driver sends `A2 01 00` when opening the extended native interface. The wired 2.2.9 handler was traced at 0x06039202: it validates A2 and command 01, then writes 0x0101 to controller context +0x2100 in RAM. This enables the extended state and requests initialization. The live HID output descriptor independently confirms report ID A2 with 36 payload bytes, or 37 bytes including the ID.
 
@@ -96,8 +96,8 @@ A known Connect firmware-version read (`0F 09`) sent to the native mode's separa
 
 The movement-triggered capture is `work/gamesir_firmware_inspection/preflight/capture_wired_on_motion.py`. It waits up to five minutes for an axis to exceed 4096 counts, then records 45 seconds. Its intended result is `wired-native-baseline.summary.json`; no result should be inferred if this file is absent or the process timed out.
 
-## Next checks
+## Where I left the controller
 
-The requested wired and subsequent wireless native targets passed. The final connection is wireless native HID with the corrected read-only visual tester available. No further firmware update is pending. The user reports correct in-game behavior; downstream Steam/game timing, battery life and extended reliability remain unmeasured. See the wireless report and `receiver-native-final-validation.json` for the final state.
+Both wired and wireless hit the target. I finished in wireless native HID with the corrected read-only tester available. I didn't have another flash planned. The controls worked in game. I still hadn't measured Steam or game timing, battery life or long-term reliability. The wireless report and `receiver-native-final-validation.json` have the final checks.
 
 USB interval interpretation follows [Microsoft's endpoint descriptor documentation](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/usbspec/ns-usbspec-_usb_endpoint_descriptor).

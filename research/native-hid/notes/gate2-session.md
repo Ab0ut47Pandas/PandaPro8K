@@ -1,20 +1,20 @@
-> Earlier research notes. Some status statements predate later tests. See [current results](../docs/results.md).
+> October 21, 2026 · First controller change, stock receiver. [See the later results](../docs/results.md).
 
-# GameSir G7 Pro 8K firmware experiment, 2026-10-21
+# From 100 to nearly 500 wireless stick changes a second
 
-The experiment increased fresh native HID stick updates from approximately 100 Hz to 472–476 Hz over the wireless receiver. Median changed-state interval fell from 10.0007 ms to 2.0000 ms. The four independent extra-button bits remained present. This is a physical HID capture result, not a Steam/game latency measurement or an 8 kHz HID result.
+With just the controller change, I got 472–476 fresh stick updates a second over wireless, up from about 100. The median time between changes went from 10.0007 ms to 2.0000 ms. I could still see four independent bits for the extra buttons. This was a physical HID recording. I didn't measure Steam or game latency or get an 8 kHz HID result.
 
-The experimental package was written using GameSir Connect's installed vendor updater library. The library returned success after approximately 33.5 seconds, and the controller reappeared in normal wired XInput mode. The post-flash timing change provides runtime evidence consistent with the intended patch; a full firmware readback was not performed.
+GameSir Connect's installed updater library reported success after about 33.5 seconds. The controller came back in normal wired XInput. The new timing was what I'd expect from the patch. I didn't read back the entire firmware.
 
-The user requested preparation and testing of the existing firmware change. No receiver firmware was changed, no installed GameSir package was overwritten, and the update was attempted once with no forced identity override or key fallback.
+I made one authorized attempt on the controller. I left the receiver and installed GameSir packages alone and didn't force an identity override or use a key fallback.
 
-## Fresh stock baseline
+## Before the flash
 
-Controller firmware 2.2.9, receiver 1.3.5; receiver connection, native HID mode. The 90-second recording contains 89,527 recognized 37-byte reports, approximately 994.7 reports/second. While the sticks were moving, distinct stick states arrived at approximately 100 Hz with a median interval of 10.0007 ms. The four axes covered the signed 16-bit range and produced 3,356–3,422 distinct observed values each. Observed unique counts are movement dependent and do not establish effective sensor resolution.
+I ran the 2.2.9 controller through the 1.3.5 receiver in native HID. In 90 seconds I got 89,527 recognizable 37-byte reports, about 994.7 per second. With the sticks moving I saw roughly 100 changes per second, with a median gap of 10.0007 ms. All four axes covered the signed 16-bit range. I saw 3,356–3,422 different values on each axis. Those counts depend on how I moved the sticks and can't tell me the sensor's useful resolution.
 
 Evidence: `stock-receiver-baseline.summary.json`. The complete raw capture is in the workspace's `work/gamesir_firmware_inspection/preflight/` directory.
 
-## Change being tested
+## The one-byte change
 
 Application byte offset `0xE4E81`: `0x14` to `0x04`, changing the minimum changed-state gate from counter value 10 to 2. The identified callback increments by 2 on a nominal 2 ms period, suggesting an increase from about 100 toward 500 fresh states/second. Other scheduler and radio limits may prevent that result. This is not an 8 kHz HID experiment.
 
@@ -33,11 +33,11 @@ Logs: `recovery-query.json`, `gate-2-flash.jsonl`, `gate-2-flash-process-result.
 
 The controller subsequently enumerated as wired `3537:10C5` and answered profile reads as firmware 2.2.9, which is expected because the patch does not change version metadata.
 
-## Preserved data
+## Did my profiles survive?
 
-The four normal profiles, Shift profile, lighting profile, and active-profile selection were read before and after the update. All six profile payloads are byte-identical. Evidence: `profile-comparison.json`, `profile-backup-2026-10-21/`, and `profile-gate-2-postflash-2026-10-21/`.
+I read all four normal profiles, Shift, lighting and the active profile selection before and after. All six payloads matched byte for byte. I kept the comparison in `profile-comparison.json` and the snapshots in `profile-backup-2026-10-21/` and `profile-gate-2-postflash-2026-10-21/`.
 
-This is not a complete flash, calibration, pairing, or NVM backup. No calibration write was performed.
+That backup doesn't cover the full flash, calibration, pairing data or all NVM. I didn't write any calibration data.
 
 The stock restore package is `GS_G7_Pro_CE_DV_V229_Key-STOCK-RESTORE.ufw`, SHA-256:
 `4d2982df76d92f0ef7564a98005c8b01c25e0c9d1f995becbe1afe72e55882c4`
@@ -59,7 +59,7 @@ Each recording lasted 90 seconds, with manual movement occupying only part of th
 
 Post-flash axes produced 8,014–8,374 distinct observed codes each. This is not a calibrated bit-depth result or proof that sensor resolution increased; faster reporting and different manual sweeps expose more codes. The application change does not modify the axis encoding.
 
-Evidence: `gate-2-receiver-after-flash.summary.json` and `timing-comparison.json`. No disconnection or malformed report was seen in the 90-second post-flash capture. That short observation does not establish long-term reliability.
+I saw no disconnects or malformed reports in the 90 seconds after the flash. That's a short run. See `gate-2-receiver-after-flash.summary.json` and `timing-comparison.json`.
 
 ## Wireless XInput sanity check
 
@@ -74,12 +74,12 @@ The profile's previously verified configured rate was 4,000 Hz. These post-flash
 
 Evidence: `gate-2-wireless-xinput.summary.json`; raw data is in `work/gamesir_firmware_inspection/preflight/gate-2-wireless-xinput.json`.
 
-## End state and limits
+## Where I left it that day
 
-The experimental controller firmware remains installed. The receiver firmware and installed GameSir packages were not changed. The controller is currently connected through its receiver in normal XInput mode after the final check. GameSir Connect remains closed. All recording handles have been closed.
+I left the experimental controller build installed and the receiver on its original firmware. The installed GameSir files were untouched. I finished in wireless XInput with Connect closed and closed all the recording handles.
 
-The version still reports 2.2.9 because version metadata was deliberately preserved. A subsequent ordinary firmware installation would replace this experimental application change. The tested package has not been distributed or presented as a generally safe release.
+I kept the version label at 2.2.9. A regular firmware install would replace the change. I hadn't distributed that test file or established that it was safe to use on other controllers.
 
-Long-term stability, battery impact, performance with simultaneous audio/gyro traffic, and complete game-to-screen latency remain unmeasured. Steam's actual processing cadence and per-game behavior were not measured. The HID and XInput results are separate mode tests; this does not provide simultaneous XInput-rate sticks and independent extras to Steam.
+I tested HID and XInput separately. I hadn't yet managed to get XInput-rate sticks and the four extras into Steam together. I didn't measure long-term stability, battery life, simultaneous audio and gyro traffic, Steam's timing, per-game behavior or end-to-end latency.
 
-Recovery combinations are documented by [GameSir](https://gamesir.com/support/manuals/gamesir-g7-pro-aimlabs-edition). This session verifies entry and model query, not recovery from a failed boot.
+[GameSir lists the recovery combos here](https://gamesir.com/support/manuals/gamesir-g7-pro-aimlabs-edition). I got into recovery and checked the model. I didn't try recovering from a failed boot.

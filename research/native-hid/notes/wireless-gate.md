@@ -1,22 +1,26 @@
-> Earlier research notes. Some status statements predate later tests. See [current results](../docs/results.md).
+> October 20–21, 2026 · The first clue to the wireless slowdown. [See the later results](../docs/results.md).
 
-# GameSir wireless HID: a concrete rate gate found
+# Why I kept seeing the same wireless stick position
 
-**Latest October 21 wireless result:** A separately authorized receiver-only patch now removes the extended-native rate clamp and copies native axes from the existing fast receiver buffer. Physical wireless native tests and cold reconnection passed: about 3,979 fresh changed stick states/sec, 0.2498-ms median, full ranges and all four independent extras. Wireless XInput remains about 4 kHz and configuration protocol reads passed. The receiver is left in native HID with the corrected visual tester running. Controller firmware remains the previously validated gate-2 plus wired-native-rate image. See [the final wireless report](wireless-final.md) and its combined final validation. This does not establish effective sensor bits, battery life, extended reliability or downstream Steam/game timing.
+## What happened on October 21
 
-**Earlier October 21 wired result:** A separate native extended USB report wait was traced and removed in a controller-only candidate that preserves the earlier gate-2 change. The hardware test passed: 3,999–4,001 fresh native stick states/sec in 22 moving 1-second bins, 0.2491-ms median interval, more than 44,000 distinct output codes per axis, full stick/trigger range, A/B and all four extra buttons. Saved profiles/lighting are byte-identical, and normal wired XInput remains about 4 kHz. The receiver was unchanged at that checkpoint. See [the wired results](wired-final.md); older offline-only statements below are historical.
+**Receiver test** — I removed the native rate cap and used the receiver's existing fast buffer for the axes. After a cold reconnect I got about 3,979 fresh stick changes a second, a 0.2498 ms median gap, full travel and four independent extra buttons. Wireless XInput stayed around 4 kHz and settings reads worked. I left the controller on the gate-2 plus wired native build and the receiver in native HID with the corrected tester running. The [wireless report](wireless-final.md) has the combined checks. Sensor precision, battery life, long-term stability and Steam or game timing were still open questions.
 
-**October 21 hardware result:** The user requested testing of the existing change. Stock 2.2.9 measured about 100 Hz fresh wireless HID stick states. After flashing the gate-2 experiment, the same receiver interface measured about 472–476 Hz with a 2 ms median interval; all four extra-button bits remained available. Profiles were byte-identical before and after. See [the measured test session](gate2-session.md). Offline-only statements below describe the original October 20 research checkpoint.
+**Wired test earlier that day** — I kept the gate-2 change and removed a separate wait in the controller's extended native USB code. In 22 full seconds of movement I got 3,999–4,001 fresh changes/sec, a 0.2491 ms median gap and more than 44,000 different codes per axis. I checked full stick and trigger travel, A/B and the four extras. Saved profiles and lighting matched byte for byte. Wired XInput stayed around 4 kHz. The receiver was still stock for [this run](wired-final.md).
 
-Research date: October 20, 2026. Controller firmware 2.2.9 and receiver firmware 1.3.5, taken from the installed GameSir Connect cache.
+**First controller test** — Stock 2.2.9 gave me about 100 wireless stick changes a second. The gate-2 build got me to 472–476 Hz with a median gap of 2 ms through the same receiver. The four extra button bits were still there and the profiles matched byte for byte. [First test results](gate2-session.md)
 
-**The controller contains a minimum-update gate of 10 counter units for the 13-byte state block that feeds the receiver's extended HID report. The counter is advanced by 2 in a callback registered with a period of 2 using the chip vendor's millisecond timer API pattern. This is strong evidence for a deliberate approximately 10 ms / 100 Hz limit in this wireless report path.** It matches the historical capture, but the current firmware and mode still need a fresh live baseline.
+## Original notes from October 20, before the hardware runs
 
-I prepared an offline experiment that changes that gate to 2. The application changes by one byte; the vendor assembler confirms the encoding. With the identified timer path, the expected changed-state ceiling moves toward 500 Hz. No modified firmware has been installed, and no improvement has been measured.
+I started with controller 2.2.9 and receiver 1.3.5 from the installed GameSir Connect cache.
 
-## The data path identified
+The receiver builds its extended HID report from a 13-byte state block. On the controller I found a counter that has to reach 10 before that block can update. A callback adds 2 each time. Its registered period is 2 and follows the chip vendor's millisecond timer pattern. That would give me one update every 10 ms, about 100 Hz. It fit the old recording, but I still needed a fresh baseline on this firmware.
 
-The code contains two distinct stick-state sources in the receiver:
+I made an offline copy with the threshold set to 2. The vendor assembler confirmed the encoding. Only one application byte changed. If I had the timer right, I could get close to 500 Hz. I hadn't installed the file or measured any improvement at this point.
+
+## Following the stick values
+
+I found two places the receiver could get the stick values.
 
 ```mermaid
 flowchart LR
@@ -65,7 +69,7 @@ The nominal timing identification is supported by the timer registration at `0x0
 
 The receiver's XInput builder uses four 16-bit axes at context `+0x50`. Its RAM receive routine updates those from queued eight-byte stick samples. The extended HID builder instead reads the axis bytes from `+0x221` through `+0x228`, inside the separate 13-byte block.
 
-Therefore, observing a high USB report frequency is compatible with seeing only approximately 100 fresh HID axis states per second: the report can be rebuilt or transmitted while this second source remains unchanged. This is a supported explanation, not a new live measurement.
+That would explain how the receiver could send so many USB reports while only picking up about 100 fresh positions a second. It could build another report while the 13-byte block still held the last position. At this stage I was working from code, before taking new measurements.
 
 ## The offline patch experiment
 
@@ -86,9 +90,9 @@ The official compiler independently assembled both comparisons with the same bra
 
 This experiment targets the nominal 10 ms gate only. **It does not establish 1,000 Hz or 8,000 Hz HID input.** The existing 2 ms counter update limits what this threshold-only approach could achieve. Reaching 1,000 Hz would require further work on timing or the fast state path; changing the global timer would affect many unrelated counters and is not the proposed experiment.
 
-The packet packer has a shared byte budget. More frequent full-state blocks could consume space otherwise used by other wireless data. Any eventual device test must check actual fresh updates, packet stability, other modes, audio/gyro behavior, and power impact.
+The wireless data shares a fixed amount of space in each packet. Sending the full state more often could leave less room for other data. On hardware I'd check fresh updates, dropped or bad packets, other modes, audio and gyro together, and battery use.
 
-## What was validated offline
+## What I checked on the PC
 
 - The vendor's official Windows toolchain 2.5.3 was downloaded from its [documented download service](https://doc.zh-jieli.com/Tools/zh-cn/other_info/index.html). Its installer was unpacked into this workspace without running the installer or changing global PATH/registry settings. The extracted compiler and disassembler were used on local analysis files.
 - Startup copy loops establish the application memory regions. Some copied “data” contains executable callbacks; including those routines exposed the incoming calls to the HID builder.
@@ -98,15 +102,15 @@ The packet packer has a shared byte budget. More frequent full-state blocks coul
 - Re-decoding each experimental package extracts the intended experimental application hash. Every non-flash payload remains byte-identical to stock. The installed original package hashes are unchanged.
 - These checks cover the integrity mechanisms we identified. They do not establish authorization/signature acceptance by the updater or bootloader, successful recovery, or runtime correctness.
 
-The experimental package copies remain under `work/gamesir_firmware_inspection/experiments/` with `.ufw.research` suffixes. They are untested research artifacts. The output folder contains the findings, evidence, and recording tools, rather than a recommended update image.
+I kept those experimental copies in `work/gamesir_firmware_inspection/experiments/` with `.ufw.research` extensions. I hadn't tested them on hardware. The output folder was for the notes, evidence and recorder. Don't use those early files as updates.
 
-## Ready for the next live session
+## What I planned to record next
 
-A read-only capture tool is prepared in `gamesir-firmware-research/capture/`. It recognizes the extended GameSir report, parses the signed big-endian axes, and reports USB report arrivals separately from changed stick states. Protocol parsing and repeated-state analysis were checked with synthetic fixtures; it has not been run against the connected controller in this research pass.
+I put a read-only recorder in `gamesir-firmware-research/capture/`. It recognizes the extended GameSir report, reads the signed big-endian axes and counts USB arrivals separately from stick changes. I'd checked parsing and repeats with synthetic data but hadn't run it against the controller yet.
 
-The next useful step is a **stock-firmware** native HID capture over the receiver and wired, about 30 seconds of movement each. Confirm the mode and report format first. No firmware update is needed for that baseline. Steam-processed output should then be measured separately; the capture tool explicitly does not label physical HID data as Steam output.
+First I'd check the mode and report format. Then I'd record about 30 seconds of movement on stock firmware over each connection. That needs no update. Steam output needs a separate test because the recorder only sees physical HID.
 
-The 100 Hz captures from August had an unconfirmed firmware version. The code evidence now gives a concrete hypothesis for current firmware, while a fresh capture is still needed to confirm that this is the active path on the user's setup.
+I didn't know which firmware produced the August 100 Hz captures. I needed a new run to find out if this was the path my controller was actually using.
 
 ## Evidence files
 

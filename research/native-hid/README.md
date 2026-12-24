@@ -1,15 +1,15 @@
-# GameSir G7 Pro 8K: fixing the native HID stick rate
+# How I got faster stick updates in GameSir's yellow mode
 
-I wanted the high-resolution sticks and all four extra buttons in the same mode. Native HID gave me the buttons, but the sticks were updating much slower than they did in XInput. So we traced the firmware and changed that path.
+I could bind the four extra buttons in Steam or I could get fast stick updates in XInput. I wanted both. The first clue was a wireless capture where the receiver kept sending the same coordinates even though I was moving the sticks.
 
-On my G7 Pro 8K PC/Aimlabs controller, native HID now produces about 4,000 fresh stick updates a second over USB and the wireless receiver. The four extra buttons still work independently. Normal XInput still works too.
+After the changes I saw about 4,000 fresh stick updates a second on my G7 Pro 8K PC Aimlabs, over both USB and wireless. I could still bind the four extra buttons separately and switch back to XInput.
 
-These results are from one controller and one receiver, tested on October 21, 2026. I'd like other people to review the changes. I don't have enough testing to call this safe for everyone's hardware.
+I tested one controller and its matching receiver on October 21, 2026. If you spot something I missed in the traces or the patch, I'd love a second set of eyes.
 
 > [!WARNING]
-> [Studio 0.5 Ready with firmware](../../README.md) is experimental. Flashing can disable a device. The CLI rollback was tested on one pair. Studio’s write flow was simulated.
+> Flashing can leave a device unusable. I tested the command-line rollback on one pair. The [Studio installer](../../README.md) went through simulated writes.
 
-**Studio 0.5** uses verified Key packages for controller 2.4.2 and receiver 1.4.2. See the [guided installer and rollback instructions](studio/README.md). The measurements and command-line instructions below cover the older 2.2.9 and 1.3.5 pair. The [No_Key experiment](studio/PORT.md) is separate. Never flash those research exports.
+**Looking for the current firmware?** Use the [Studio guide](studio/README.md) for the 2.4.2 controller and 1.4.2 receiver Key packages. The measurements and commands below cover **2.2.9 and 1.3.5**. Never flash the exports from the separate [No_Key experiment](studio/PORT.md).
 
 ## What we measured
 
@@ -21,23 +21,23 @@ These results are from one controller and one receiver, tested on October 21, 20
 | Wired native HID, patched controller | About 4,000/sec | 0.2491 ms |
 | Wireless native HID, patched controller and receiver, after reconnecting | About 3,979/sec | 0.2498 ms |
 
-Those are changing stick values in physical reports received by Windows. Repeated reports aren't counted as fresh stick positions. The 0.25 ms number is an update interval, not measured controller-to-screen latency.
+I counted a fresh position whenever any stick axis changed from the previous report. Windows saw a change roughly every 0.25 ms. That's the gap between updates. You'd need a different test to measure how long a movement takes to show up on screen.
 
-After the wireless patch, we turned the controller off, unplugged and reinserted the receiver, and repeated the movement test. It kept the higher rate. All four axes reached their full signed range, and the extra buttons still registered separately. A/B and full trigger travel were captured in the first post-flash native test. Normal wired and wireless XInput checks passed. GameSir configuration reads still work.
+I turned the controller off, pulled the receiver, plugged it back in and repeated the wireless test. The faster rate held. All four axes reached both ends of their signed range and the four extra buttons registered separately. The first run after flashing also caught A, B and full trigger travel. I checked wired and wireless XInput and could still read the GameSir settings.
 
 ## What changed
 
-The controller patch keeps an earlier wireless timing change and removes a separate 1 ms wait from the wired native report producer.
+On the controller I kept the earlier radio timing change and took out a separate 1 ms wait in the wired native report code.
 
-The receiver patch removes a rate clamp in native mode and takes the stick axes from the fast buffer already used by XInput. It keeps the native report format and the existing trigger and extra-button fields.
+The receiver already had fast stick values for XInput. I used that same buffer for native HID and removed the native rate limit. The report layout, triggers and extra-button fields stayed where they were.
 
-The thing to note here is that the **axes** now use the fast path. We haven't made the extra buttons, triggers or IMU sample at 4 kHz.
+**Only the sticks use that fast buffer.** There's no 4 kHz claim here for the buttons, triggers or IMU.
 
-The reported versions are still controller **2.2.9** and receiver **1.3.5**. Native USB remains **3537:10B8**. We didn't change model checks or unlock cross-model flashing. You need the file hashes to distinguish these images from stock.
+The controller still reports **2.2.9**, the receiver **1.3.5**, and the USB ID for native mode is still **3537:10B8**. The model checks are intact. Compare file hashes to tell stock and patched packages apart.
 
-The final controller package differs from stock by 32 bytes and the receiver package by 66 bytes, including checksum changes and the duplicated flash payloads. [The exact edits and hashes are here.](docs/patches.md)
+Counting both flash copies and checksums, 32 bytes changed in the controller package and 66 in the receiver. [See the edits and hashes](docs/patches.md).
 
-## Files you can use
+## Where to look
 
 - [Results and how we counted them](docs/results.md)
 - [Firmware changes, offsets and hashes](docs/patches.md)
@@ -49,9 +49,11 @@ The final controller package differs from stock by 32 bytes and the receiver pac
 - [Earlier research notes](notes/README.md)
 - [Capture index](evidence/capture-index.json)
 
-The command-line workflow uses the small XOR deltas in this source tree. Use the matching originals from the Ready ZIP or GameSir Connect. The patcher checks the whole input file, applies the delta to a copy, then checks that the result matches the exact image we tested. It refuses other versions and existing output files.
+## Rebuild the older pair offline
 
-From this directory, with Python 3.10 or newer:
+Use the matching GameSir originals from the Ready ZIP or Connect. The patcher checks the input, applies the small XOR delta to a copy and checks the result against the image I tested. It'll stop if the version is wrong or the output already exists.
+
+Run these commands from this folder with Python 3.10 or newer.
 
 ```powershell
 py -3 tools/patch_firmware.py list
@@ -60,20 +62,20 @@ py -3 tools/patch_firmware.py apply controller "C:\path\to\GS_G7_Pro_CE_DV_V229_
 py -3 tools/patch_firmware.py apply receiver "C:\path\to\GS_G7_Pro_CE_DG_V135_Key.ufw" --output receiver-native-4k.ufw
 ```
 
-**These commands create files. They do not flash anything.** Read [recovery.md](docs/recovery.md) before considering a hardware update. A bad flash can leave the device unusable. We preserved stock packages and entered recovery successfully, but have not tested flashing stock back after these modifications. There is no tested automatic rollback.
+**These commands only create files.** Read the [recovery notes](docs/recovery.md) before deciding whether to flash. I saved the stock packages and got both devices into recovery. I haven't tried flashing stock back after these changes. Don't count on automatic rollback.
 
-To proceed with a hardware update, follow the [experimental flashing guide](docs/flashing.md). It starts with a read-only preflight for each device.
+If you decide to go ahead, start with the read-only checks in the [experimental flashing guide](docs/flashing.md). Check each device separately.
 
-The [October research release](https://github.com/Ab0ut47Pandas/PandaPro8K/releases/tag/native-hid-research-2026-10-21) includes the tools and a separate ZIP of sanitized input recordings. Controller serials, Windows device paths and USB topology were removed. The timestamps and input payloads in those recordings are unchanged.
+To replay the measurements, grab the recordings ZIP from the [October research release](https://github.com/Ab0ut47Pandas/PandaPro8K/releases/tag/native-hid-research-2026-10-21). I removed serial numbers, Windows device paths and USB topology. I left the timestamps and input bytes alone.
 
 ## What still needs testing
 
-Battery life, long sessions, interference, sleep/wake, rumble, IMU behavior and other hardware revisions need more work. The GameSir Connect version/profile reads passed; that doesn't verify every GUI operation, calibration or future updater.
+I'd like to see longer sessions, battery tests, interference, sleep and wake, rumble, IMU behavior and other hardware revisions checked. Reading the version and profile in Connect only tells me those two requests worked. Calibration, the rest of the app and future updaters still need testing.
 
-We also haven't measured Steam's output rate or end-to-end game latency. I tested it in a game and the controls behaved correctly. That isn't a latency benchmark.
+I played a game with it and the controls felt right. I didn't measure Steam's output rate or end-to-end latency.
 
-The captures contain tens of thousands of distinct axis output codes. That doesn't prove a 16-bit sensor or that every code adds useful precision. The existing extended report already has 16-bit axis fields; we're preserving that output and delivering fresh values faster.
+I counted tens of thousands of different values per axis. The native report already had room for 16-bit coordinates. The patch gets fresh values there faster. How many of those values represent useful sensor precision is still open.
 
-For now, this is firmware research with a working result on my hardware. Review it before flashing it, and don't use these packages on a regular G7 Pro, another edition with a different firmware target, or a different controller.
+Please review the changes before flashing. Don't use these packages on a regular G7 Pro, another edition with a different firmware target or a different controller.
 
-The code written for this project is covered by the repository's MIT license. The Ready ZIP includes GameSir firmware. The vendor updater requires a separate Connect installation. [Sources and attribution](NOTICE.md).
+The project's code uses the MIT license. The Ready ZIP includes GameSir firmware. Install Connect separately for the vendor updater. [Sources and credits](NOTICE.md)

@@ -1,10 +1,10 @@
-# Tools
+# Native HID tools
 
-Python 3.10 or newer is enough for the offline tools. The live native reader/tester requires Windows; the visual tester also needs Tkinter, included with the normal Python Windows installer. No extra Python packages are needed.
+For offline work you only need Python 3.10 or newer. The live reader and tester run on Windows. The visual tester also needs Tkinter, which comes with the regular Windows Python installer. You don't need any extra packages.
 
-Run these commands from the `research/native-hid` directory.
+Open a terminal in `research/native-hid` before running these commands.
 
-## Exact offline package patcher
+## Make a patched copy on your PC
 
 ```powershell
 py -3 tools/patch_firmware.py list
@@ -13,23 +13,23 @@ py -3 tools/patch_firmware.py apply controller "C:\path\to\GS_G7_Pro_CE_DV_V229_
 py -3 tools/patch_firmware.py apply receiver "C:\path\to\GS_G7_Pro_CE_DG_V135_Key.ufw" --output receiver-native-4k.ufw
 ```
 
-`--reverse` on the `apply` command reconstructs stock from the exact patched file. The tool never opens a device, launches an updater or overwrites the input. It refuses unknown hashes and existing output files. [Recovery details](../docs/recovery.md).
+To get the original file back, run `apply` with `--reverse` on the exact patched file. This tool never opens your device, starts an updater or overwrites your input. It stops if it doesn't recognize a hash or the output file already exists. [More on recovery](../docs/recovery.md)
 
-## Experimental hardware updater
+## Flash the older pair with the experimental helper
 
-Use the [flashing guide](../docs/flashing.md) to prepare the exact firmware files and identify the correct recovery drive. `flash_firmware.py` runs the bundled GameSir Connect updater locally. It defaults to preflight and requires `--write` to flash.
+Start with the [flashing guide](../docs/flashing.md) so you have the right files and recovery drive. `flash_firmware.py` uses the updater in your local GameSir Connect install. By default it only runs preflight. A flash requires `--write`.
 
-## Visual native tester
+## Watch the controls live
 
 ```powershell
 py -3 tools/live_test.py
 ```
 
-Use the tested native mode, Home/Logo + A, with exactly one G7 Pro 8K connected. The test opens the 37-byte `FFF0:0040` collection at `3537:10B8`. It shows sticks, triggers, independent extras, report arrivals and fresh stick changes. Move a stick continuously to measure freshness; an idle stick should not be counted as producing thousands of new positions.
+Connect just one G7 Pro 8K and press **Home/Logo + A**. The tester reads the 37-byte `FFF0:0040` collection on `3537:10B8`. You'll see the sticks, triggers, four extras, report count and stick changes. Keep a stick moving when you check the rate. A centered stick should give you lots of identical reports.
 
-The tester reads only. It doesn't activate the stream. Steam/SDL enabled native streaming on the original test system. If you only see a waiting state, check the device mode and that initialization issue before drawing a polling conclusion.
+If the tester stays on “waiting,” check the mode and open Steam. On my PC Steam/SDL started the native stream. The tester itself only listens.
 
-The tester writes a local `live-status.json` with no device-instance path. Its errors log can contain local Python paths, so review it before sharing.
+`live-status.json` stays on your PC and leaves out the device path. Check the error log before sharing it because it can include your local Python paths.
 
 ## Motion-triggered capture
 
@@ -38,17 +38,17 @@ py -3 tools/capture_native.py --connection receiver --seconds 30 --output my-wir
 py -3 tools/analyze_capture.py my-wireless-test.json --expected-rate 4000 --output my-wireless-summary.json
 ```
 
-Use `--connection wired` for a direct USB capture. The reader checks the tested native identity, collection and reported firmware version. It waits up to five minutes for an axis to exceed 4096 codes, then records for the requested duration. Keep both sticks moving for most of that window, then exercise the extra buttons and triggers. Avoid another controller connected in the same native mode.
+For USB, use `--connection wired`. Leave only one controller in native mode. The reader checks the device ID, collection and reported firmware version, then waits up to five minutes for an axis to pass 4096 codes. That starts the timer. Keep both sticks moving for most of the recording, then try the extra buttons and triggers.
 
-The saved capture excludes the unique HID path. It preserves all received packet bytes and relative timestamps. The analyzer works offline on both the published native captures and the selected XInput recordings. It separates report arrivals, changed stick states and active one-second bins.
+The capture keeps every packet byte and relative timestamp and leaves out the unique HID path. You can run the analyzer offline on the public native recordings and the selected XInput runs too. It counts reports and changed stick positions separately and picks out active one-second intervals.
 
-## USB link query
+## Check the USB connection
 
 ```powershell
 py -3 tools/query_usb_connection.py --pid 10b8 --output my-native-usb.json
 ```
 
-This Windows helper queries the exact GameSir's parent hub using only the two GET connection/descriptor IOCTLs. It doesn't change a driver, registry setting or USB mode. It keeps the negotiated speed and endpoint descriptors but omits the unique device/hub paths from its output. The open-source code still needs those paths internally to address the right hub.
+This Windows helper finds the GameSir's parent hub and uses two read-only GET calls (connection and descriptor IOCTLs). It needs the device and hub paths to find the right port, but leaves them out of the output. You get the negotiated speed and endpoint descriptors. Drivers, registry settings and USB mode stay as they were.
 
 ## Offline firmware analysis
 
@@ -56,8 +56,8 @@ This Windows helper queries the exact GameSir's parent hub using only the two GE
 py -3 tools/inspect_firmware.py --source "C:\path\to\stock-packages" --output "C:\path\to\analysis-output"
 ```
 
-This decodes the package headers, configuration, application and known CRCs. It doesn't access hardware or write into the input directory. Decoded binaries are local analysis files, not complete flashable packages. `repack_analysis.py` contains the original offline package reconstruction functions; the exact-file patcher above is the simpler way to reproduce this release.
+This reads the package headers, configuration, application and known CRCs without opening a device or writing to the input folder. **Don't flash the decoded binaries.** They're only pieces of the package. `repack_analysis.py` has the original offline reconstruction functions. If you just want to reproduce the release, use the patcher at the top of this page.
 
-Original candidate-building and control-flow-check code is preserved under `../analysis/original/` for review. Those scripts retain their old research layout and require the external vendor assembler/disassembly files. They aren't a second portable installer. The public patcher reproduces the exact tested packages without those dependencies.
+I've kept the original build and control-flow checks in `../analysis/original/`. They expect my old folder layout and external vendor assembler and disassembly files. The public patcher can reproduce the tested packages without those dependencies.
 
 The tools don't measure physical sensor precision, effective sensor bits or button-to-screen latency.

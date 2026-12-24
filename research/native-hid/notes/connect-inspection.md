@@ -1,22 +1,22 @@
-> Earlier research notes. Some status statements predate later tests. See [current results](../docs/results.md).
+> October 20, 2026 · Before the hardware tests. [See the later results](../docs/results.md).
 
-# GameSir Connect code inspection
+# What I found in GameSir Connect
 
-Inspected October 20, 2026. Installed app version: **1.16.7**, confirmed from the archived `package.json`.
+I checked **1.16.7**. That's the version in the archived `package.json`.
 
-## Result
+## Where the settings live
 
-GameSir Connect is an Electron application. Its main application and UI code can be extracted as JavaScript from `resources/app.asar`; an initial native-code decompilation is unnecessary for these parts. This follows Electron's documented [ASAR packaging model](https://www.electronjs.org/docs/latest/tutorial/asar-archives).
+GameSir Connect runs on Electron. Both the main app and the UI are JavaScript in `resources/app.asar`, so I could read those parts without decompiling a native binary. Electron explains its [ASAR format here](https://www.electronjs.org/docs/latest/tutorial/asar-archives).
 
-Read-only extraction produced a 944,692-byte `main.js`, a 5,138,902-byte `renderer.js`, and the package metadata. The files are minified but retain useful property names, model definitions, protocol constructors and UI strings. No source maps were listed for these bundles.
+I got a 944,692-byte `main.js`, a 5,138,902-byte `renderer.js` and the package metadata. Both scripts are minified. There were no source maps listed, but I could still make out property names, model definitions, protocol constructors and UI text.
 
-All inspection was performed on extracted workspace files. No app code was executed, controller commands sent, settings changed, or firmware flashed.
+I only read the extracted copies. I didn't run the app code, send commands to the controller, change settings or flash anything.
 
-## Concrete G7 Pro 8K findings
+## How Connect identifies the G7 Pro 8K
 
-The model definition is `G7ProCE`, product name `G7 Pro 8K`, with separate wired and receiver identities for multiple editions. The Aimlabs configuration identities remain VID 3537 / PID 10C5 (wired) and 10C6 (receiver).
+Connect calls the model `G7ProCE` and displays `G7 Pro 8K`. It lists separate wired and receiver IDs for several editions. For Aimlabs, configuration mode uses VID 3537 with PID 10C5 wired and 10C6 over the receiver.
 
-The G7-specific code translates UI values to profile fields and constructs HID reads and writes in JavaScript. For the 1,070-byte G7 profile layout:
+The G7 JavaScript turns the settings you pick into profile fields and builds the HID reads and writes. Here's what I found in the 1,070-byte G7 profile.
 
 | Profile byte offset | Field | Evidence |
 |---|---|---|
@@ -32,17 +32,17 @@ The G7 proxy's quick-update handler constructs `0F 17 55 88` and sends it throug
 
 A raw-button test option was also traced. In the inspected G7 handler, toggling it changes the app-side `rawKeyMode` flag; that handler contains no device write. Its name therefore does not establish a hidden firmware output mode.
 
-## What remains unknown
+## What I couldn't tell from the app
 
-- No separate control for raising Logo+A HID fresh-stick updates above 100 Hz was established in the inspected paths.
-- No additional factory-mode button combination was established.
-- The app only needs to know the modes and commands it uses. Controller startup combinations and any unused factory modes may exist exclusively in firmware.
-- Some device/DFU operations live in native DLLs, which remain a separate reverse-engineering target.
-- An app UI or setting write cannot make the firmware produce data that its active mode does not provide.
+- I couldn't find a separate setting to get Logo+A past 100 fresh stick positions a second.
+- I didn't find another button combo for factory mode.
+- Connect only needs to know the modes it uses. The controller firmware could handle startup combinations or unused factory modes on its own.
+- Some device and DFU operations live in native DLLs outside the JavaScript I checked.
+- A new setting in the app would still need firmware that can supply the data in that mode.
 
-## Evidence locations
+## Where I saved the files
 
-Extracted bundles and archive inventory: `work/gamesir_connect_inspection/` in this workspace.
+I kept the extracted bundles and archive inventory in `work/gamesir_connect_inspection/` in my workspace.
 
 Character offsets in the extracted UTF-8 `main.js` identify the inspected code:
 

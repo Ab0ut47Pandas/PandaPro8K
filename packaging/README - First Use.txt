@@ -1,7 +1,7 @@
 PANDA PRO 8K BRIDGE
 ===================
 
-Complete guide:
+Full setup guide
 https://github.com/Ab0ut47Pandas/PandaPro8K/blob/main/INSTALL.md
 
 REQUIREMENTS
@@ -17,13 +17,13 @@ FIRST INSTALL
 2. Right-click Install.ps1 and choose "Run with PowerShell".
 3. Use the new Panda Pro 8K shortcut on the Desktop.
 
-BEFORE STARTING
+BEFORE YOU START
 
-1. Put the GameSir G7 Pro 8K in its normal XInput/GameSir Connect mode.
+1. Use normal XInput/GameSir Connect mode on the G7 Pro 8K PC Aimlabs.
 2. Select the hardware report rate you want in GameSir Connect.
 3. Leave L4, R4, M1, and M2 unassigned in the active GameSir profile.
-4. Close any running game. Steam itself may remain open; the launcher asks
-   before restarting it with the required controller filter.
+4. Close your game. You can leave Steam running. The launcher will ask
+   before restarting Steam with the GameSir filter.
 
 TO START
 
@@ -32,21 +32,21 @@ TO START
 3. Approve the Windows UAC prompt.
 4. Leave the Panda Pro 8K window open while playing.
 
-The Output menu in the app header changes the virtual report target. Rates
-above 1,000 Hz are experimental. Restart through this shortcut after changing
-the rate so Steam is launched with the matching controller_rate interval.
+Use Output to try a different rate. Anything over 1,000 Hz is experimental.
+Panda changes right away. Restart from the shortcut so Steam picks up the
+matching controller_rate interval too.
 
-The Face menu defaults to GameSir labels. This corrects the observed A/B and
-X/Y XInput pairs. Choose Raw XInput only if your firmware or profile already
-reports the printed face buttons correctly.
+Press A, B, X and Y and watch the monitor. The "GameSir labels" option
+fixes the A/B and X/Y swaps I saw on my pad. If your profile already
+reports the right letters, pick Raw XInput in the Face menu.
 
-Do not open PandaPro8K.exe directly. The launcher prepares Steam so it sees
-the combined virtual controller instead of both the virtual and physical pads.
+Always use the desktop shortcut. Starting PandaPro8K.exe directly skips
+the filter that keeps Steam from seeing two controllers.
 
 TO STOP
 
-Click "Stop bridge" or close the control-panel window. Restart Steam normally
-if you want to use the physical GameSir without the bridge.
+Choose Stop bridge or close Panda. To use the GameSir on its own again,
+restart Steam normally.
 
 NOTES
 
@@ -57,14 +57,14 @@ NOTES
 - Games using Steam Input normally receive Steam's Xbox output and keep Xbox
   prompts.
 - The Xbox Extended Feature Support Driver is not required.
-- A normal controller power cycle should release the old state, restart the
-  enhanced reader, reacquire XInput, and recreate the virtual Edge without a
-  Steam restart.
+- If you turn the pad off and on, Panda should release held inputs, restart
+  the enhanced reader, pick up XInput again and recreate the virtual Edge.
+  You can leave Steam open.
 - "Start with Windows" creates an elevated per-user logon task. Existing SDL
   ignore-list entries are preserved.
 - Logs are written to the logs folder beside the executable.
-- Review logs before posting them publicly. Raw USB captures, device paths,
-  serial numbers, and foreground-window traces may contain private data.
+- Check logs before sharing. USB captures and traces can contain serial
+  numbers, device paths, private window titles and other devices' traffic.
 - The selected output target is stored under the current user's local app data.
 - The application executable is not commercially code-signed, so Windows may
   show a SmartScreen warning for a downloaded release.

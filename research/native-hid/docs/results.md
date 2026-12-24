@@ -1,18 +1,18 @@
-# Results and measurement limits
+# How often did the sticks actually change?
 
-All of these firmware tests used the same G7 Pro 8K PC/Aimlabs controller and receiver on Windows. The report-rate profile was set to 4,000 Hz. Manual stick sweeps, pauses and button presses differ between recordings. This is a one-unit functional test, not a broad hardware validation.
+I ran these tests on Windows with one G7 Pro 8K PC Aimlabs and its matching receiver, set to 4,000 Hz. These are the earlier 2.2.9 and 1.3.5 tests. I moved the sticks by hand, so the sweeps, pauses and button presses vary a bit between runs. For the newer pair, see the [Studio results](../studio/README.md#what-we-verified).
 
-## Stock and the first wireless change
+## What I got before touching the receiver
 
-A fresh stock 2.2.9 controller / 1.3.5 receiver recording on October 21 measured about 100 fresh stick updates/sec, despite about 1,000 native HID reports/sec. The median fresh interval was about 10 ms.
+On October 21 I recorded the stock 2.2.9 controller and 1.3.5 receiver. Windows got about 1,000 native HID reports a second. While I moved the sticks, only about 100 of those had a new position. The median gap between changes was about 10 ms.
 
-The first controller-only change lowered a counter gate from 10 to 2. The first post-flash capture measured about 472–476 fresh updates/sec with 2 ms median intervals. A later baseline for the receiver experiment measured 492.9/sec. These are separate movement passes, not contradictory maximum-rate claims.
+I lowered a counter on the controller from 10 to 2. The first run after the flash gave me about 472–476 updates a second with a median gap of 2 ms. I got 492.9 a second when I ran it again just before patching the receiver. Those were two different passes by hand.
 
-The saved controller profile and lighting blobs matched byte for byte before and after the controller updates. That covers the backed-up fields; we didn't dump every calibration or NVM region.
+I checked the saved profile and lighting data before and after the controller updates. Every byte matched. I didn't back up every calibration or NVM region.
 
 ## Wired native HID
 
-Before removing the native producer wait, 22 full moving one-second bins each contained about 1,000 changed stick states. The median fresh interval was 0.9995 ms.
+Before I removed the wait in the native report code, I counted about 1,000 changes in each of 22 full seconds of movement. The median gap between changes was 0.9995 ms.
 
 After the controller native-rate patch:
 
@@ -28,17 +28,17 @@ After the controller native-rate patch:
 | Trigger endpoints | Both 0–255 |
 | Independent extras | L4, R4, L5, R5 captured |
 
-The 45-second capture contains 175,323 packets. Overall arrivals averaged 3,890.6/sec; the whole changed-state span averaged 3,370.9/sec and includes a pause. The full per-second counts are published so the active bins can be checked rather than inferred from a headline.
+Over the full 45 seconds I got 175,323 packets, averaging 3,890.6 arrivals/sec. The span from the first stick change to the last includes a pause, which brings the average down to 3,370.9 changes/sec. I've included the per-second counts so you can see where I was moving.
 
 Normal wired XInput after the controller update measured about 3,991.5 changing states/sec with a 0.2483-ms median interval. Full stick/trigger travel and A/B were captured.
 
 ## Wireless native HID
 
-The fresh baseline immediately before the receiver update used the already-patched controller with the stock receiver. It measured 999.3 report arrivals/sec and 492.9 fresh stick changes/sec, median 1.9996 ms.
+Just before updating the receiver I ran the patched controller with the stock receiver. I got 999.3 reports/sec and 492.9 fresh stick changes/sec. The median gap between changes was 1.9996 ms.
 
-The first native recording after the receiver update captured full stick and trigger travel, A/B and all four extras. Twelve active one-second bins averaged 3,892.8 fresh changes/sec; the median fresh interval was 0.2498 ms. Direction holds and pauses lower its full-span average.
+On the first run after the receiver update, I got full travel on the sticks and triggers, A/B and all four extras. Across 12 active seconds I averaged 3,892.8 changes/sec with a median gap of 0.2498 ms. Holding directions and pausing brought the overall average down.
 
-Then we turned the controller off, unplugged and reinserted the receiver normally, powered the controller back into native HID, and recorded again:
+Then I turned off the controller, unplugged the receiver and plugged it back in normally. Here's what I got when I turned the controller back on in native HID.
 
 | Measurement after cold reconnection | Result |
 | --- | ---: |
@@ -52,7 +52,7 @@ Then we turned the controller off, unplugged and reinserted the receiver normall
 | Axis endpoints | All four -32768 to 32767 |
 | A and the four extras | Captured again |
 
-The complete 25-second reconnect recording contains 95,858 native reports at 3,824.7 arrivals/sec. It includes the idle portion used for buttons. Both native USB queries after flashing, including the reconnect query, confirm **high speed**. Before the receiver patch the native link was **full speed**.
+The 25-second recording includes the time I left the sticks alone to test buttons. I counted 95,858 reports, or 3,824.7 arrivals/sec. USB showed **full speed** before the receiver patch and **high speed** on both checks afterward, including the one after reconnecting.
 
 The endpoint descriptor's `bInterval = 1` means 0.125 ms at high speed and 1 ms at full speed. Both native device descriptors still say `bcdUSB = 0x0111`, so that field alone was not used to infer speed. The hub's live connection information supplied the negotiated speed.
 
@@ -62,24 +62,24 @@ After the receiver update, wireless XInput had 20 active one-second bins averagi
 
 In normal receiver XInput mode, the known `0F 09`, `0F 0B` and bounded `0F 04` reads still worked. They reported controller 2.2.9, receiver 1.3.5, active profile 1, report-rate code 4 / 4,000 Hz, and the existing resolution setting. We did not exercise all Connect GUI edits or recalibration after the receiver patch.
 
-## How the numbers were counted
+## How to check the numbers
 
-We recorded physical native reports through a shared, overlapped, read-only Windows HID handle. Native axes are decoded directly from the report. A fresh state means at least one of the four axis codes differs from the previous recognized state.
+I read the physical reports through a shared, overlapped, read-only Windows HID handle and decoded the axes directly. I count one change if any of the four axis values differ from the previous recognized report. Moving both sticks at once still counts as one change per report.
 
-The analyzer preserves every observed one-second bin. It separately summarizes bins at or above 87.5% of the stated target rate. That explicit threshold is useful for separating deliberate pauses from sustained movement, but it isn't a promise that delivery is uniform. The moving-span rate and interval distribution are included too.
+The analyzer keeps every one-second interval. It also gives you a separate average for seconds that hit at least 87.5% of the target. That helps leave out deliberate pauses. A high average can still hide uneven gaps, so I've included the moving span and the distribution of intervals too.
 
-XInput captures used the selected physical GameSir identity, not another connected Xbox controller. API query count was not treated as device polling rate.
+For XInput I picked the physical GameSir by its device ID to avoid counting the other Xbox controller. I counted changed states separately from API calls.
 
-The public recordings keep the input payloads and relative nanosecond timestamps unchanged. Device-instance paths, serials and USB topology were removed. Download the captures ZIP from the research release, then run:
+I stripped device paths, serials and USB topology from the public recordings. The input bytes and relative nanosecond timestamps are intact. To check the counts yourself, extract the captures ZIP from the research release and run the command below.
 
 ```powershell
 py -3 tools/analyze_capture.py wireless-native-reconnect.json --expected-rate 4000
 ```
 
-## Things these results don't establish
+## What I still don't know
 
-Tens of thousands of distinct output codes don't prove tens of thousands of independent physical sensor positions. Filtering, calibration, scaling and noise can all affect those codes. The tests show the fields and changing values we received.
+I saw tens of thousands of different output codes. That doesn't mean the sensor can distinguish that many physical positions. Filtering, calibration, scaling and noise can all change the numbers.
 
-We haven't measured physical sensor sampling, button-to-screen latency, battery life, extended stability, interference tolerance or downstream Steam output timing. Extra buttons and triggers retain their slower radio-state path. The axes patch doesn't make every input a 4 kHz measurement.
+I haven't measured the sensor's sample rate, button-to-screen latency, battery life, long-term stability, interference tolerance or how often Steam sends updates to a game. Triggers and extra buttons still use the slower radio path. The 4 kHz result is for sticks.
 
-The live tester initially plotted native positive-up Y as downward. We corrected the graph, not the firmware or decoder. The controls behaved correctly in the user's game test. Browser Gamepad API recognition was not fixed by these patches.
+One display bug caught me out. The tester drew positive Y downward even though it means up in the native report. I fixed the graph and left the decoder and firmware alone. The controls worked in game. These changes didn't fix browser Gamepad API detection.

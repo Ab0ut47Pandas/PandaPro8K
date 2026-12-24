@@ -1,8 +1,8 @@
-# Research captures
+# Replaying the original captures
 
-The original investigation produced raw HID JSON captures, USBPcap files, application logs, screenshots, and temporary process traces.
+I saved HID reports, USBPcap traces, app logs, screenshots and a few short process traces while figuring out the controller.
 
-The JSON input-report captures are published as a separate sanitized release asset named `PandaPro8K-research-captures-v*-sanitized.zip`. Controller serial numbers and unique Windows HID instance paths are replaced with `<redacted>` while timestamps and report bytes remain intact.
+Look for `PandaPro8K-research-captures-v*-sanitized.zip` on the bridge release page. It contains the JSON input reports with their original timestamps and bytes. I replaced controller serials and unique Windows HID paths with `<redacted>`.
 
 ## Included JSON sessions
 
@@ -16,13 +16,13 @@ The JSON input-report captures are published as a separate sanitized release ass
 - `capture-xinput-extras.json` and `capture-xinput-vendor-idle.json` — enhanced XInput-mode vendor-interface work
 - `capture-gyro-pitch.json`, `capture-gyro-yaw.json`, and `capture-gyro-roll.json` — isolated controller rotations
 
-Use `g7diag.py summarize <file>` to calculate report timing from a capture. The report layouts derived from these sessions are documented in [PROTOCOL.md](PROTOCOL.md), [TEST_RESULTS.md](TEST_RESULTS.md), and [RESEARCH_LOG.md](RESEARCH_LOG.md).
+Run `g7diag.py summarize <file>` to check the timing. [PROTOCOL.md](PROTOCOL.md) covers the bytes, [TEST_RESULTS.md](TEST_RESULTS.md) covers what I measured, and [RESEARCH_LOG.md](RESEARCH_LOG.md) follows the tests in order.
 
-## Why the PCAPs and live logs are not public
+## Why I left out raw PCAPs and logs
 
-USBPcap operates at the host-controller or hub level. A capture can include unrelated keyboards, mice, storage devices, audio devices, security hardware, and USB string descriptors. Live diagnostic logs can contain foreground-window titles and complete Windows device paths.
+USBPcap can pick up everything on the same hub or host controller. That might include a keyboard, mouse, storage device, headset or security key, along with USB string descriptors. The live logs can also show window titles and full device paths.
 
-Those files are not automatically safe after removing a Windows username. They remain excluded from the repository and release assets. The PowerShell capture helpers and decoded controller findings are public so another researcher can reproduce a focused capture on their own hardware.
+Removing my Windows username wouldn't fix that. I've included the PowerShell helpers and decoded results so you can repeat a focused test on your own hardware.
 
 ## Sanitizing an older JSON capture
 
@@ -30,4 +30,4 @@ Those files are not automatically safe after removing a Windows username. They r
 py -3 g7diag.py sanitize private-capture.json public-capture.json
 ```
 
-Review the resulting file before sharing it. The sanitizer covers the known `g7diag` serial-number and HID-path fields; it cannot prove that an arbitrary file produced by another tool contains no personal information.
+Open the result and read it before you share it. The script knows where `g7diag` stores serial numbers and HID paths. Other tools can put personal details elsewhere.

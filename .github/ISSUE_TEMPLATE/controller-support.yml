@@ -1,5 +1,5 @@
-name: Controller support request
-description: Request investigation of another controller or transport mode
+name: Ask about another controller
+description: Tell me which controller or connection you’d like to use.
 title: "[Controller support] "
 labels:
   - controller-support
@@ -7,25 +7,25 @@ body:
   - type: markdown
     attributes:
       value: |
-        Panda Pro 8K currently supports only the GameSir G7 Pro 8K PC/Aimlabs model. Other controllers need their own input backend and hardware captures. Review files before attaching them; do not post controller serial numbers, unique Windows device-instance paths, or unreviewed USBPcap files.
+        So far I've only tested the GameSir G7 Pro 8K PC Aimlabs. Tell me what you're using and which inputs you're missing. Please remove serial numbers and unique device paths before attaching anything. Check USBPcap files for unrelated traffic first.
   - type: input
     id: model
     attributes:
-      label: Exact controller model
+      label: Which controller do you have?
       placeholder: Manufacturer and full model name
     validations:
       required: true
   - type: input
     id: firmware
     attributes:
-      label: Firmware version
+      label: Which firmware is it running?
       placeholder: Version shown by the manufacturer's software
     validations:
       required: true
   - type: dropdown
     id: transport
     attributes:
-      label: Connection
+      label: How do you connect it?
       options:
         - USB cable
         - 2.4 GHz dongle
@@ -36,7 +36,7 @@ body:
   - type: input
     id: mode
     attributes:
-      label: Controller mode
+      label: Which mode are you using?
       placeholder: XInput, PlayStation, Switch, proprietary HID, etc.
     validations:
       required: true
@@ -44,22 +44,22 @@ body:
     id: identity
     attributes:
       label: VID/PID and HID usage
-      description: Do not include the serial number or the unique instance portion of a Windows HID path.
+      description: Please leave out the serial number and the unique part of the Windows device path.
       placeholder: VID 3537, PID 10C6, usage FFF0:0040
     validations:
       required: true
   - type: textarea
     id: controls
     attributes:
-      label: Controls that need independent exposure
+      label: Which controls do you want to bind separately?
       placeholder: Rear paddles, top buttons, gyro, touchpad, etc.
     validations:
       required: true
   - type: textarea
     id: current_behavior
     attributes:
-      label: Current behavior
-      description: Explain what Windows, Steam, and the manufacturer's software currently see.
+      label: What happens when you try?
+      description: What do Windows, Steam and the manufacturer's app show when you press those buttons?
     validations:
       required: true
   - type: checkboxes
@@ -67,5 +67,5 @@ body:
     attributes:
       label: Privacy check
       options:
-        - label: I reviewed attached files and removed serial numbers, unique device paths, private window titles, and unrelated USB traffic.
+        - label: I checked my attachments for serial numbers, unique device paths, private window titles and unrelated USB traffic, and removed any I found.
           required: true

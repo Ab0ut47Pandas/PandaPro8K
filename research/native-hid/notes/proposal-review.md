@@ -1,12 +1,12 @@
-> Earlier research notes. Some status statements predate later tests. See [current results](../docs/results.md).
+> October 21, 2026 · A look at the bridge before the native HID tests. [See the later results](../docs/results.md).
 
-# PandaPro8K proposal review
+# Could the bridge keep the finer stick positions?
 
-Reviewed October 21, 2026 against the local source under `<PandaPro8K-checkout>`, its historical test records, and current primary documentation. This was a static review: no controller commands, software launches, device isolation changes, Steam changes, or source edits were performed.
+I compared the proposal with the code in `<PandaPro8K-checkout>`, the earlier recordings and the docs available that day. I didn't launch any programs, send controller commands, change Steam or device visibility, or edit the code.
 
-The architecture is credible and the existing bridge supplies much of the foundation. The two unresolved performance constraints are the virtual output format's stick precision and the extra-control stream's source cadence. The most consequential product milestone is proving that Steam accepts a suitable virtual format with four independently bindable extra inputs.
+The bridge already did a lot of what I wanted. Two things still bothered me. How much stick detail made it through the virtual controller? How often did I actually get new readings from the extra buttons? Before spending time on a new UI, I'd want to see Steam bind all four extras on a virtual controller with finer sticks.
 
-## A concrete precision limit in the existing bridge
+## Where the bridge loses precision
 
 - `src/hidmaestro/PandaControlPanel/BridgeEngine.cs:129` selects the `dualsense-edge` profile; line 132 arms its extended report.
 - Lines 570–573 normalize the four XInput stick coordinates into floating-point values.
@@ -14,48 +14,48 @@ The architecture is credible and the existing bridge supplies much of the founda
 - `vendor/HIDMaestro/sdk/HIDMaestro.Core/HMController.cs` selects the armed extended report and calls `VendorBlobCodec.EncodeInput`.
 - `vendor/HIDMaestro/sdk/HIDMaestro.Core/Internal/VendorBlobCodec.cs:92` computes `round(clamp(v, 0, 1) * 255)` and writes one byte at line 95.
 
-The current source therefore quantizes each virtual Edge stick axis to at most 256 position codes. Carrying the physical XInput values in floats before serialization does not preserve all of their original position information through this virtual report. This is a static code finding, not a fresh measurement of the installed executable or Steam output.
+That leaves at most 256 positions per axis by the time a report goes out. The bridge can carry the XInput value as a float up to that point and still lose the detail when it writes the byte. I got this from reading the code. I didn't measure the installed build or Steam's output here.
 
-An alternative virtual format must preserve higher-resolution axes **and** be interpreted correctly by Steam. Simply enlarging Sony's stick fields would change that protocol's report layout; it is not a compatible fix for an existing Sony parser.
+I'd need a format that keeps the finer positions and that Steam can read. Making Sony's stick fields bigger would shift the other bytes out of place for an existing Sony parser.
 
-## An independent source-rate constraint
+## How often do the extras change?
 
 The repository's `PROTOCOL.md`, `TEST_RESULTS.md`, and `STEAM_INPUT_RATE.md` record the XInput-mode enhanced report `0x12`, activated by the nonpersistent heartbeat. Historical receiver tests observed approximately 217–222 reports per second, carrying the extras and motion data.
 
-A virtual 8,000 Hz output clock can repeat the latest extras at that rate, but it does not create 8,000 independently refreshed extra-button observations. Report cadence alone also does not establish physical button latency or prove a permanent firmware maximum. Repeat the test on current firmware before claiming an active hard cap.
+An 8,000 Hz virtual controller can send the same button value over and over. That doesn't mean the physical pad checks the button 8,000 times a second. I'd repeat the test on current firmware before calling the older result a fixed limit. It doesn't measure button latency either.
 
-The proposal's specification should list standard-control freshness, extra-button freshness, IMU freshness, virtual submissions, and Steam/game-facing observations separately. Its existing source/output cadence distinction is a useful foundation.
+I'd count the ordinary controls, extras and IMU separately, then compare those counts with virtual reports and what Steam and a game actually see.
 
-## Steam recognition needs an early proof
+## Will Steam recognize it?
 
-Valve documents support for generic DirectInput gamepads, and SDL supports custom mappings and paddle semantics. That establishes available mechanisms, not a guarantee that this installed Steam client will expose every input from a new Panda identity. Updating mappings in our own SDL process also does not automatically update Steam's internal input handling.
+Valve supports generic DirectInput pads, and SDL supports custom mappings and paddles. I'd still have to try the new Panda device in Steam to see which controls actually show up. A mapping in my own SDL process won't automatically carry over to Steam.
 
-Relevant primary documentation:
+These are the docs I checked.
 
 - [Valve's supported input devices](https://partner.steamgames.com/doc/features/steam_controller/device)
 - [SDL custom gamepad mappings](https://wiki.libsdl.org/SDL3/SDL_AddGamepadMapping)
 - [SDL paddle/button semantics](https://wiki.libsdl.org/SDL3/SDL_GamepadButton)
 
-The proposed statement that this requires validation is correct. Treat the proof as an early dependency, before building a polished custom-controller UI.
+The first thing I'd try is binding all four buttons in Steam. It's a lot easier to change the virtual format before building the rest of the UI.
 
-## Other changes to scope and wording
+## Other things I'd check
 
-**GameSir Connect:** start with launch/access integration. Embedding its window adds focus, scaling, modal-dialog, and update-lifecycle work. Configuration or firmware-update operations should temporarily release the bridge's device access when necessary and then rediscover the controller. An allowlist alone does not establish safe concurrent access.
+**GameSir Connect** — I'd start with a button that opens Connect. Embedding its window means dealing with focus, scaling, dialog boxes and app updates. Let go of the device when Connect needs it for settings or firmware updates and find it again afterward. An allowlist doesn't tell you whether both apps can use the device at once.
 
-**Isolation:** preserve the existing device filtering design rather than reducing it to one HidHide checkbox. HidHide's application allowlist gives a process visibility of hidden devices; allowing Steam to access a hidden virtual controller can also make the hidden physical device visible to Steam. The local implementation combines isolation with Steam-side filtering. Verify that Steam and games each see the intended devices, including reconnect and normal-exit recovery. See [HidHide's setup documentation](https://docs.nefarius.at/projects/HidHide/Simple-Setup-Guide/).
+**Device visibility** — Keep the Steam filter alongside HidHide. If you allow Steam to see a hidden virtual controller, it may also see the hidden physical one. Check what Steam and the game each see on startup, reconnect and exit. [HidHide setup guide](https://docs.nefarius.at/projects/HidHide/Simple-Setup-Guide/)
 
-**Latency:** the current `OnSubmitLatencyMicros` callback times work inside `HMController.SubmitState`; it does not time physical actuation through the screen. Distinguish report timing, bridge submission duration, source-to-output delay where measurable, and a separate physical latency experiment. Avoid promising complete input latency measurement from report-arrival timestamps alone.
+**Latency** — `OnSubmitLatencyMicros` times the work inside `HMController.SubmitState`. Keep that separate from report intervals and any delay you can measure between reading input and sending output. Button-to-screen latency needs its own test.
 
-**Performance wording:** “preserve available precision and minimize added delay” is a defensible objective. “Without compromise” remains a target, especially while the current virtual format reduces stick precision and the extra-control stream runs at a different source rate. The README also records substantial CPU cost at its 8K setting; performance validation should include CPU use and game stability.
+**Performance** — I'd aim to keep the precision the controller gives us and add as little delay as possible. The current bridge loses some stick detail, and the extras arrive at their own rate. The README also shows a fairly steep CPU cost at 8K. Check CPU usage and game stability alongside the report counts.
 
-**Additional controllers:** adapter boundaries are a sound design. Support still depends on obtaining each device's independent controls in the chosen mode. The GameSir heartbeat/report protocol is not a generic way to recover every manufacturer's hidden paddles. Keep the first supported-device scope explicit.
+**Other controllers** — A separate adapter per model makes sense. Each one still needs a way to read the extras in the chosen mode. GameSir's heartbeat isn't going to expose every other brand's paddles.
 
-## Suggested first acceptance milestone
+## What I'd test first
 
 1. Produce one virtual device with the intended identity and genuinely higher-resolution stick fields.
 2. Show four distinct, independently configurable extra inputs in Steam Input and verify different bindings in an ordinary test game.
-3. Feed a known fine-grained axis sequence through the virtual device and Steam with controlled linear settings; check for added quantization instead of relying on the advertised descriptor width.
+3. Feed a known sequence of small axis changes through the virtual device and Steam with linear settings. Check which steps survive the trip.
 4. Measure physical source freshness, extra-control arrivals, virtual submissions, and game-facing behavior separately. Establish a stable 1,000 Hz target before assessing the benefit and cost of higher rates.
 5. Verify device isolation, reconnect behavior, and cleanup without changing unrelated devices or leaving duplicate game inputs.
 
-This milestone can validate the key technical proposition before embedded configuration software or multi-manufacturer support expands the project.
+If that works, I'd look at integrating configuration software and adding other controllers.

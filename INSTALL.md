@@ -1,28 +1,28 @@
 # Installing the legacy Panda Pro 8K bridge
 
-**Looking for the experimental firmware installer?** [Use Studio Ready instead](README.md#install-or-roll-back). This guide only covers the [virtual controller bridge](BRIDGE.md).
+**Trying to install firmware?** [Go to the Studio guide](research/native-hid/studio/README.md). This page is for the [older virtual controller bridge](BRIDGE.md).
 
-These instructions are for the GameSir G7 Pro 8K PC/Aimlabs controller on Windows 11 x64. The current build recognizes `3537:10C5` over USB and `3537:10C6` through the 2.4 GHz dongle.
+I used a GameSir G7 Pro 8K PC Aimlabs on Windows 11 x64. The bridge looks for `3537:10C5` over USB or `3537:10C6` on the 2.4 GHz receiver.
 
-## 1. Install the prerequisites
+## 1. What you'll need
 
-Install the following software before installing Panda Pro 8K:
+Install these first.
 
-- [HidHide](https://github.com/nefarius/HidHide/releases). Restart Windows if its installer asks you to. Panda configures its own HidHide entries; you do not need to hide devices manually.
+- [HidHide](https://github.com/nefarius/HidHide/releases). Restart Windows if it asks. Leave the device list alone and let Panda add its own entries.
 - [.NET 10 Desktop Runtime for Windows x64](https://dotnet.microsoft.com/download/dotnet/10.0).
 - [GameSir Connect](https://www.gamesir.hk/pages/gamesir-connect-software).
 - [Steam](https://store.steampowered.com/about/).
 
-Secure Boot can remain enabled. The Xbox Extended Feature Support Driver is not required.
+Leave Secure Boot on. You don't need the Xbox Extended Feature Support Driver.
 
-## 2. Configure the controller
+## 2. Set up the controller
 
 1. Turn on the controller in its normal XInput/GameSir Connect mode. Do not use Logo+A mode with the bridge.
 2. Open GameSir Connect and choose the hardware report rate you want.
 3. In the active GameSir profile, leave L4, R4, M1, and M2 completely unassigned.
 4. Save or apply the profile.
 
-The bridge reads those four controls from GameSir's enhanced HID report. Assigning them in GameSir Connect can replace their independent bits with cloned standard buttons.
+Why leave those blank? The bridge reads each button separately from GameSir's enhanced HID report. If you assign one in Connect, it can turn into a copy of a standard button.
 
 ## 3. Install the release
 
@@ -32,7 +32,7 @@ The bridge reads those four controls from GameSir's enhanced HID report. Assigni
 4. In the extracted folder, right-click `Install.ps1` and choose **Run with PowerShell**.
 5. Wait for the confirmation that Panda Pro 8K was installed.
 
-The installer copies the package to `%LOCALAPPDATA%\Programs\Panda Pro 8K` and creates a **Panda Pro 8K** desktop shortcut for the current Windows account.
+You'll get a **Panda Pro 8K** shortcut on your desktop. The files live in `%LOCALAPPDATA%\Programs\Panda Pro 8K` under your Windows account.
 
 The executable is not commercially code-signed, so Windows may display a SmartScreen warning. The complete source and release build scripts are available in this repository.
 
@@ -45,13 +45,13 @@ The executable is not commercially code-signed, so Windows may display a SmartSc
 5. Approve the Windows UAC prompt.
 6. Leave the Panda Pro 8K window open while playing.
 
-Do not start `PandaPro8K.exe` directly. The shortcut launches Steam with the GameSir device filter and controller interval needed for the current Panda settings.
+Use the shortcut every time. Running `PandaPro8K.exe` directly skips the Steam device filter and controller interval set by the launcher.
 
-The first launch also installs or checks the HIDMaestro virtual HID component. A normal installation does not require disabling Secure Boot or enabling Windows test mode.
+On the first run, Panda checks for the HIDMaestro virtual controller component and installs it if needed. You can leave Secure Boot on and Windows test mode off.
 
-## 5. Verify the bridge
+## 5. Make sure it works
 
-The Overview tab should report all four paths as connected:
+Look for four connected entries on the Overview tab.
 
 - Physical XInput
 - Enhanced HID `0x12`
@@ -60,17 +60,17 @@ The Overview tab should report all four paths as connected:
 
 Move both sticks and triggers, then press the standard and extra buttons. The live controls should respond, including L4, R4, M1/L5, and M2/R5.
 
-The header defaults to **Face: GameSir labels**, which corrects the observed A/B and X/Y XInput pairs so the monitor and Steam follow the letters printed on the controller. If a different firmware or GameSir profile already reports conventional XInput face bits, select **Face: Raw XInput** instead.
+Press A, B, X and Y and compare the monitor to the letters on the pad. **Face: GameSir labels** fixes the A/B and X/Y swaps I saw. If your firmware or profile has already corrected them, use **Face: Raw XInput**.
 
-Steam should receive the combined virtual DualSense Edge instead of opening the physical GameSir as a second controller. Games using Steam Input normally receive Steam's Xbox output and keep Xbox prompts. Open a game's Steam controller layout to assign the four Edge inputs and gyro.
+Steam should see one virtual DualSense Edge. If it sees the physical GameSir as well, check how you started the bridge. Games using Steam Input will usually show Xbox prompts.
 
 ## 6. Output rate
 
 Use the **Output** menu in Panda's header to select 250, 500, 1,000, 2,000, 4,000, 5,000, or 8,000 Hz, or uncapped diagnostic mode.
 
-Changing the menu updates Panda immediately. For a formal rate test, close the game and restart Panda through its desktop shortcut afterward so Steam also starts with the matching `controller_rate` interval.
+Panda changes rates right away. Steam keeps its old interval until you restart it. Before a timing test, close the game and use the Panda shortcut again to match `controller_rate`.
 
-Rates above 1,000 Hz are experimental. **Virtual submits** measures complete state submissions from Panda into HIDMaestro; it is not proof that every submission reached a game as a separate USB report. See [Steam Input rate notes](https://github.com/Ab0ut47Pandas/PandaPro8K/blob/main/STEAM_INPUT_RATE.md) and [rate testing](https://github.com/Ab0ut47Pandas/PandaPro8K/blob/main/RATE_TESTING.md).
+Treat anything above 1,000 Hz as experimental. **Virtual submits** counts the reports Panda sent to HIDMaestro. A game may see fewer updates. See [Steam Input rate notes](https://github.com/Ab0ut47Pandas/PandaPro8K/blob/main/STEAM_INPUT_RATE.md) and [rate testing](https://github.com/Ab0ut47Pandas/PandaPro8K/blob/main/RATE_TESTING.md).
 
 ## Everyday use
 
@@ -81,12 +81,12 @@ After the first installation:
 3. Allow the Steam restart and UAC prompt.
 4. Leave Panda running while playing.
 
-The optional **Start with Windows** checkbox creates an elevated task for the current user so Panda starts before an ordinary Steam session.
+Want Panda to start before Steam when you log in? **Start with Windows** creates an elevated task just for your account.
 
 ## Stopping the bridge
 
-Choose **Stop bridge** or close the Panda window. Restart Steam normally if you want to use the physical GameSir without Panda's controller filter.
+Click **Stop bridge** or close Panda. To use the physical pad again without the filter, restart Steam normally.
 
 ## Getting diagnostic information
 
-Choose **Copy diagnostics** in Panda or **Open logs** and attach only the relevant log to a GitHub issue. Review diagnostic files before sharing them. The separate research tools and their privacy behavior are documented in the [diagnostic tools guide](https://github.com/Ab0ut47Pandas/PandaPro8K/blob/main/tools/README.md).
+Choose **Copy diagnostics** or **Open logs**. Check for private information and attach only the relevant log to your issue. For the other tools, see the [diagnostic tools guide](https://github.com/Ab0ut47Pandas/PandaPro8K/blob/main/tools/README.md).

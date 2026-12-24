@@ -1,6 +1,6 @@
-# Logo+A / 2.4 GHz Protocol Notes
+# What the G7 sends over 2.4 GHz
 
-Claims below are limited to locally observed evidence.
+These are my early captures from one Aimlabs pair. I used Logo+A for the first set and switched to XInput for the enhanced reports below. For the later tests, see the [native HID notes](research/native-hid/README.md).
 
 ## USB/HID identity
 
@@ -30,9 +30,9 @@ Claims below are limited to locally observed evidence.
 | 19, 21, 23 | Possible high bytes or padding | UNKNOWN |
 | 24–36 | Unknown | UNKNOWN |
 
-Stick field grouping and signed representation are decoded. Axis order/polarity, triggers, paddles, gyro, and rumble still require confirmation.
+At this point I could group the stick bytes and read the signed values. I still needed to check axis order and direction, triggers, paddles, gyro and rumble.
 
-## Stick update cadence
+## How often the sticks changed
 
 - HID/USB report cadence: approximately 1,000 Hz
 - Fresh left-stick vector cadence during continuous circles: 100.21 Hz
@@ -55,7 +55,7 @@ Stick field grouping and signed representation are decoded. Axis order/polarity,
 | 63 | `0x01` | Top-left extra button | CONFIRMED BY LOCAL HARDWARE TEST |
 | 63 | `0x02` | Top-right extra button | CONFIRMED BY LOCAL HARDWARE TEST |
 
-These physical labels are authoritative for the local captures. Protocol/UI aliases such as L4/R4/L5/R5 must not be assigned until the product's naming is independently confirmed.
+I used the physical position of each button to label these captures. I hadn't yet confirmed which ones GameSir called L4, R4, L5 and R5.
 
 ### IMU fields
 
@@ -68,4 +68,4 @@ These physical labels are authoritative for the local captures. Protocol/UI alia
 | 22–23 | signed 16-bit big-endian | Accelerometer/gravity candidate | INFERRED |
 | 24–25 | signed 16-bit big-endian | Accelerometer/gravity candidate | INFERRED |
 
-All 12 bytes changed on every enhanced report in the isolated motion captures. Observed fresh-vector rate was approximately 217–218 Hz; median inter-vector interval was approximately 5.0 ms. Scale factors, units, polarity, and accelerometer axis assignment are not yet decoded.
+In the isolated motion tests, all 12 bytes changed on every enhanced report. I saw about 217–218 fresh vectors a second, with a median gap of about 5.0 ms. I hadn't pinned down the scale, units, direction or accelerometer axis order yet.

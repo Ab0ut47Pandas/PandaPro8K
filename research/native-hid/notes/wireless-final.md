@@ -1,14 +1,14 @@
-> Earlier research notes. Some status statements predate later tests. See [current results](../docs/results.md).
+> October 21, 2026 · Receiver 1.3.5. [See the later results](../docs/results.md).
 
-# GameSir receiver native high-rate experiment
+# Getting the faster stick readings over wireless
 
-October 21, 2026. The requested wireless native HID improvement passed physical testing and a cold receiver reconnection. Fresh stick changes increased from about 493/sec to about 3,979/sec during motion. The median fresh interval changed from 2.00 ms to 0.2498 ms. All four independent extra buttons remain available. Normal wireless XInput and configuration reads also passed.
+After I patched the receiver and tried a cold reconnect, I went from about 493 to 3,979 fresh stick changes a second while moving the sticks. The median gap went from 2.00 ms to 0.2498 ms. All four extras still worked independently. Wireless XInput and settings reads passed too.
 
-The controller already has the validated gate-2 and wired-native-rate changes. They are being preserved. This experiment changes the receiver only.
+I only changed the receiver for this run. The controller already had the gate-2 and wired native changes. I left those alone.
 
-The fresh receiver native baseline has about 999.3 reports/sec and 492.9 changed stick states/sec during the moving span, with a 1.9996-ms median fresh interval. All axes reached -32768 to 32767. The raw capture and summary are named `gate-2-receiver-native-motion-wireless4k-preflight.json` and `receiver-native-baseline-wireless4k-preflight.summary.json` under the existing capture and 4k-investigation folders. The fresh USB hub query confirms full-speed native mode, endpoint 0x82 bInterval 1: `outputs/gamesir-4k-investigation/wireless4k-receiver-usb-before.json`.
+Before the flash I got about 999.3 reports/sec and 492.9 stick changes/sec while moving, with a 1.9996 ms median gap. All four axes reached -32768 and 32767. I saved `gate-2-receiver-native-motion-wireless4k-preflight.json` and `receiver-native-baseline-wireless4k-preflight.summary.json` in the capture and 4k-investigation folders. The hub reported full speed in native mode, endpoint 0x82 with bInterval 1. See `outputs/gamesir-4k-investigation/wireless4k-receiver-usb-before.json`.
 
-## Measured results
+## Before and after the cold reconnect
 
 | Check | Before receiver patch | After patch and cold reconnection |
 | --- | --- | --- |
@@ -24,13 +24,15 @@ The fresh receiver native baseline has about 999.3 reports/sec and 492.9 changed
 | Normal wireless XInput | Separate earlier sanity test, not a fresh stock A/B | 20 active bins, mean 3,962.4 changes/sec, 0.2499-ms median, full axes/triggers and A/B |
 | Normal configuration protocol | Available before patch | Version, active profile and rate/resolution reads passed; still configured for 4,000 Hz |
 
-The first 45-second post-flash native capture observed 12 active one-second bins averaging 3,892.8 fresh changes/sec and a 0.2498-ms median interval. Its manual direction holds and pauses lower the whole-span fresh average; the complete per-second counts are preserved. The second recording, after turning the controller off and unplugging/reinserting the receiver normally, observed 49,378 changing stick states over the moving span at 3,978.5/sec. The whole 25-second capture contains 95,858 report arrivals at 3,824.7/sec and includes an idle portion used for buttons. These figures distinguish fresh states, report arrivals and active-motion windows rather than treating them as interchangeable.
+In the first 45 seconds after flashing, I averaged 3,892.8 fresh changes/sec across 12 active seconds. The median gap was 0.2498 ms. Holding directions and pausing brought the overall average down. I kept all the per-second counts.
 
-The user confirmed correct in-game behavior. The live tester had plotted raw positive-up Y as downward; its display sign was corrected without altering firmware, captured input or the native decoder. The tester now uses the native axis convention. Its source backup and pre-fix status are preserved.
+Then I turned the controller off, unplugged the receiver and plugged it back in normally. While I moved the sticks I counted 49,378 fresh states, or 3,978.5/sec. Across the whole 25 seconds the PC got 95,858 reports, averaging 3,824.7/sec. That includes the time I left the sticks still to test buttons.
 
-The report format and native PID remain unchanged. This improves the existing extended GameSir native stream; it does not make the standard browser Gamepad API expose that stream, establish Steam's downstream processing rate, or create a new generic HID descriptor.
+The controls worked in game, but the tester drew up as down. Native Y goes positive when you push up. I fixed the sign in the display and kept a backup of the old source and status. The firmware, decoder and captured input stayed the same.
 
-## Candidate
+The native PID, report format and descriptor stayed the same too. The existing GameSir stream now carries faster stick readings. The browser Gamepad API still didn't pick it up, and I didn't measure how fast Steam processed it.
+
+## The receiver file I tested
 
 Based on the unchanged installed receiver package `GS_G7_Pro_CE_DG_V135_Key.ufw`, version 1.3.5. Package stock SHA-256: `439e185b5e4dc3cf62e359aca82775a878bae9af7a05ce0c904588561c6d262a`.
 
@@ -49,19 +51,19 @@ Candidate package SHA-256: `26e7e593fcfabc3c86f98e5888c61a3e6cac38e6d477c5b70b9a
 
 The verified stock restore is preserved in this folder. No firmware target/PID override, key fallback or installed GameSir app edits are used. The installed vendor worker sets dual-backup burning to zero for this receiver (its special dual-backup list contains the DV controller and XREAL only) and calls the updater with arguments `false, true, null`.
 
-## Update and recovery record
+## What the updater reported
 
 Receiver recovery was freshly mapped to BR27 UBOOT1.00 on I:, USB parent `4C4A:3442` at `<device-instance>`. The vendor query confirmed receiver model `GS_G7_Pro_CE_DG`, version 1.35 and description `br27uboot1.00`. The guarded updater set dual-backup mode to zero, used the installed vendor's `false, true, null` call pattern, and returned zero. See `receiver-native-recovery-identity.json`, `receiver-native-flash.jsonl`, and `receiver-native-flash-process-result.json`.
 
 With the controller still powered off after the update, the receiver enumerated as `3537:0575` on the same physical USB instance/port. That post-update transition identifies it as this receiver's disconnected/default identity in this observation; do not assume a different device from an older diagnostic solely because of that PID. No input result is inferred until the controller reconnects and the expected native identity appears.
 
-The receiver paired again without a manual re-pair. Cold reconnection and subsequent movement/extras checks passed. The final connection is receiver native HID 3537:10B8, firmware label 1.3.5, with the corrected read-only visual tester left running. No further update is pending.
+I didn't have to pair again. It reconnected from cold and passed the movement and extra-button checks. I left it in wireless native HID (`3537:10B8`, version label 1.3.5) with the corrected read-only tester running. I had no more updates planned.
 
-The receiver recovery button procedure follows [GameSir's official manual](https://gamesir.com/support/manuals/gamesir-g7-pro-aimlabs-edition). Connect is deliberately kept closed while using the guarded vendor DLL helper so its automatic stock updater does not run.
+I used the receiver button sequence in [GameSir's manual](https://gamesir.com/support/manuals/gamesir-g7-pro-aimlabs-edition). I kept Connect closed while using the DLL helper so Connect couldn't start an automatic stock update.
 
-## Evidence and limits
+## Files from these runs
 
-- Final combined evidence and nine matching file hashes: `receiver-native-final-validation.json`. All recorded target/regression/reconnection checks passed. Hash checks cover both candidates, both stock restores, prior controller rollback, and all four installed original firmware packages. They are file-preservation checks, not a readback of running flash.
+- `receiver-native-final-validation.json` has the combined results and nine matching file hashes. The target, regression and reconnection checks all passed. I checked both candidates, both stock restores, the earlier controller rollback and all four installed original firmware files. I didn't read the running flash back.
 - First native comparison: `receiver-native-before-after.json`; its remaining-check note describes that earlier checkpoint and is superseded by the final validation.
 - Native USB queries: `receiver-native-usb-after.json` and `receiver-native-usb-reconnect.json`. Both confirm high speed from the live USB hub independently of bcdUSB 0x0111.
 - Configuration reads: `wireless-xinput-profile-info-after.json`. Controller label 2.2.9, receiver label 1.3.5, active profile 1 and 4,000 Hz. Full Connect GUI editing, calibration and updating were not exercised.

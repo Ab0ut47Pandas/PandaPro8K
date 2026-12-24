@@ -1,24 +1,24 @@
-> Earlier research notes. Some status statements predate later tests. See [current results](../docs/results.md).
+> October 20, 2026 · First look at the native reports. [See the later results](../docs/results.md).
 
-# GameSir HID investigation: starting points
+# Where do the sticks get updated?
 
-Inspected October 20, 2026. This pass read decoded application binaries only; it sent no controller commands and made no firmware changes.
+I read the decoded applications on my PC. I didn't send any commands to the controller or change its firmware.
 
-**Follow-up:** disassembly has now traced the controller's 13-byte wireless state to the receiver's extended HID builder and identified a minimum gate consistent with 10 ms / 100 Hz. An offline threshold experiment and package roundtrip checks are complete. See [the follow-up research report](wireless-gate.md). A fresh stock-firmware measurement and device acceptance of modified firmware remain unverified. The string anchors below record the earlier investigation's starting points.
+**Follow-up** — I traced the controller's 13-byte wireless state to the receiver's extended HID report code. A counter there fit the 10 ms gap I was seeing (100 Hz). I wrote up the offline threshold test and package round trips in the [next note](wireless-gate.md). I still needed a fresh stock recording and a way to check whether the device would accept the file.
 
-## First question to resolve
+## What I wanted to find out
 
-Find where the native HID path refreshes its outgoing stick values, comparing its behavior with XInput. USB packet frequency and the frequency of fresh stick values are separate measurements.
+Where does native HID pick up a new stick position, and how does XInput do it? I needed to count new positions separately from USB packets.
 
-The archived August captures showed roughly 1,000 received HID reports per second and roughly 100 fresh stick updates per second through the receiver. The capture firmware version was not established. Before treating this as a limitation of current controller firmware 2.2.9, repeat native HID measurements on the current firmware, wired and through the receiver.
+In August I saw about 1,000 HID reports a second over the receiver and only about 100 new stick positions. I couldn't tell which firmware I'd used, so I wanted to try 2.2.9 both wired and wireless before deciding where to look.
 
-- If wired HID is fast and receiver HID is slow, prioritize the receiver's wireless input and HID output paths, while allowing for a controller mode difference between wired and wireless operation.
-- If both are slow, prioritize the controller's mode-dependent stick/report update path and look for a shared scheduling decision.
-- If both are fast now, the old behavior no longer establishes a firmware problem to patch.
+- If only wireless is slow, check the receiver's input and HID output first. The controller could also behave differently over wireless.
+- If both are slow, look for a shared timer on the controller and see how it handles sticks in each mode.
+- If both are fast, the old recording alone isn't a reason to change the firmware.
 
-## Verified binary anchors
+## Landmarks in the code
 
-Offsets below are byte offsets in the extracted `app.bin`, not offsets in an update package or known patch locations.
+These byte offsets are in the extracted `app.bin`. Don't use them as package offsets or patch locations.
 
 | Image | String | String file offset | Raw candidate pointer occurrence |
 | --- | --- | --- | --- |
@@ -36,7 +36,7 @@ Candidate pointer addresses were calculated as `0x06000100 + string_file_offset`
 
 The receiver's input-rate and stick-packet-counter logs are particularly relevant leads because they may help distinguish wireless input processing from USB report generation. Their names alone do not establish what is counted, how often the counter changes, or which mode uses the code.
 
-## Trace to build in disassembly
+## The path I wanted to trace
 
 `stick scan / wireless receive -> latest stick state -> mode-specific report builder -> USB endpoint sender`
 
@@ -44,8 +44,8 @@ Follow the XInput and DInput mode-switch paths to the callbacks or mode variable
 
 Search for a 10 ms schedule or one-in-ten update condition only as a hypothesis suggested by the historical measurement. A literal `10` or a USB polling setting by itself is not evidence of the cause.
 
-After freshness is understood, trace whether the extra buttons are included in the HID report and exposed in its descriptor. Changing advertised report fields or a resolution setting alone does not supply missing button data or fresh stick samples.
+Once I knew where the sticks came from, I wanted to check the extra buttons in both the report and the descriptor. Changing what the descriptor advertises can't add a missing button or a fresh sample.
 
 ## Analysis files
 
-The binaries, hashes, and offline decoder are in `gamesir-firmware-research/`. The extraction report is `gamesir-firmware-inspection.md`; subsequent disassembly evidence, the timing hypothesis, and offline patch validation are documented in `gamesir-firmware-research-progress.md`. No modified firmware has been installed or tested on the device.
+I kept the binaries, hashes and offline decoder in `gamesir-firmware-research/`. The original extraction report is `gamesir-firmware-inspection.md`. I put the later timing theory, disassembly and offline checks in `gamesir-firmware-research-progress.md`. I hadn't tried a modified build on the device yet.

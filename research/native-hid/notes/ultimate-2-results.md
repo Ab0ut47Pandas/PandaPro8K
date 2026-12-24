@@ -1,12 +1,12 @@
-> Earlier research notes. Some status statements predate later tests. See [current results](../docs/results.md).
+> October 20, 2026 · Comparing the two 8BitDo modes. [See the later results](../docs/results.md).
 
-# 8BitDo Ultimate 2 Wireless: live mode comparison
+# Ultimate 2 Wireless stick readings in DInput and XInput
 
-Test date: October 20, 2026. Windows PC; same controller and included 2.4 GHz receiver in both modes.
+I used the same Windows PC, controller and included 2.4 GHz receiver for both runs.
 
-## Confirmed result
+## How many different positions did I see?
 
-The connected controller reports coarser stick positions in native DInput mode than in XInput mode.
+The stick took much bigger steps in native DInput than in XInput on this controller.
 DInput declares 8-bit fields with logical range 0–255 for all four stick axes. A movement capture exercised all 256 levels on the left vertical axis.
 
 | Axis | DInput: distinct values captured | XInput: distinct values captured |
@@ -16,26 +16,26 @@ DInput declares 8-bit fields with logical range 0–255 for all four stick axes.
 | Right horizontal | 255 | 2,441 |
 | Right vertical | 255 | 2,468 |
 
-XInput counts are observed values during the user’s sweeps, not a measured maximum resolution or proof of sensor accuracy. Sampling duration and movement differ between passes. The DInput 256-level ceiling is independently confirmed by the controller’s HID descriptor.
+I swept the sticks by hand. The passes differed in length and movement, so the XInput counts only tell you what I saw during those runs. I couldn't measure the sensor's accuracy or maximum resolution that way. The HID descriptor did confirm the 256-level DInput limit.
 
-## Report delivery rate
+## How often did reports arrive?
 
-DInput capture: 60,003 reports over 60.001 seconds; 1000.02 reports/second between the first and last reports.
+In DInput I got 60,003 reports in 60.001 seconds. That's 1000.02 reports/second between the first and last report.
 Median host read interval: 0.9994 ms. 95th percentile: 1.0311 ms.
-DInput was therefore delivering approximately 1,000 reports/second over the dongle during this test. Report delivery rate does not measure physical button latency, game processing delay, or screen response.
+So the dongle was still delivering about 1,000 reports a second in DInput. That doesn't tell me how long a button press takes to reach the game or show up on screen.
 
-## Method and identification
+## How I told the modes apart
 
 - Steam logs identified native 8BitDo DInput using HIDAPI, USB VID/PID 2DC8:6012, with four paddle mappings.
 - Windows HID capability queries confirmed four 8-bit stick fields, logical range 0–255, and 34-byte input reports.
 - A shared read-only HID handle captured incoming reports while Steam remained running.
-- After the user switched modes, Windows identified the same receiver in XInput mode as VID/PID 2DC8:310B; Steam logged XInput usage.
-- XInputGetState sampled slot 0 for 50.000 seconds while the user swept the sticks.
+- When I switched to XInput, Windows listed the same receiver as VID/PID 2DC8:310B. Steam logged the switch to XInput.
+- I swept the sticks while `XInputGetState` sampled slot 0 for 50.000 seconds.
 - Probe scripts did not write controller reports, inject input, modify Steam settings, install drivers, or update firmware.
 
-## Limits and current state
+## What I didn't measure
 
-- This confirms a difference in reported stick granularity; it does not quantify aiming performance or analog sensor accuracy.
+- I could see a difference in the size of the steps. I didn't measure sensor accuracy or how well anyone aimed.
 - Physical latency, vibration behavior, game compatibility, and long-term stability were not tested.
-- Trigger operation and independent paddle presses were not established by these recordings.
+- I didn't verify the triggers or independent paddle presses in these recordings.
 - The controller was left in XInput mode after the comparison. To return to native DInput, turn it fully off, then hold B while pressing Home with the rear switch on 2.4G.

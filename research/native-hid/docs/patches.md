@@ -1,6 +1,6 @@
-# The firmware changes
+# What changed in controller 2.2.9 and receiver 1.3.5
 
-The tested hardware is the GameSir G7 Pro 8K PC/Aimlabs controller and its receiver. These patches are tied to the exact stock packages below. Similar product names aren't enough to establish compatibility.
+I tested these patches on my GameSir G7 Pro 8K PC Aimlabs and its matching receiver. Check the exact stock files below before you start. A similar model name doesn't tell you whether the firmware will fit. For the newer pair, see the [Studio guide](../studio/README.md).
 
 ## Controller 2.2.9
 
@@ -11,9 +11,9 @@ The final controller image includes two changes:
 1. At application offset `0xE4E81`, change `14` to `04`. This changes the comparison at runtime `0x00108F0E` from a minimum counter value of 10 to 2. The counter increases by 2 on the identified nominal 2 ms callback. This lets the legacy wireless state path update at about 500 Hz instead of about 100 Hz.
 2. At application offset `0x265AE`, runtime `0x060266AE`, replace `01 f8 f1 00` with `00 00 00 00`. Those four bytes become two NOPs. This removes the separate native report producer's 1 ms wait while keeping its counter read/reset and the rest of the producer intact.
 
-The configured report rate was 4,000 Hz. Removing the wait lets the existing producer run at that configured cadence. We tested 4 kHz; this release doesn't claim an 8 kHz native result.
+I had the controller set to 4,000 Hz. Once the wait was gone, the existing code could send fresh values at that rate. I tested 4 kHz here. I don't have an 8 kHz native result.
 
-Relative to the decoded stock application, four byte values differ across those two instruction locations. Rebuilding both flash payloads and their checksums changes 32 bytes in the full UFW package. The package length stays 2,178,368 bytes.
+Those two edits change four bytes in the decoded application. Counting both flash copies and the checksums, 32 bytes change in the UFW file. It's still 2,178,368 bytes long.
 
 | Image | SHA-256 |
 | --- | --- |
@@ -23,7 +23,7 @@ Relative to the decoded stock application, four byte values differ across those 
 | Final decoded application | `5ca952c664a069b4226fe4b5ad02d2d53990f418c039f75b2541c6dcd9f13ea0` |
 | Earlier gate-2-only package | `faee94bd17317f9b26afb1d0d33c8bc2f7980ab50e9a23184bd4c124678f2cd8` |
 
-`patches/controller.json` produces the final image. `patches/controller-gate2.json` preserves the earlier experiment for review; it isn't needed in addition to the final controller patch.
+Use `patches/controller.json` for the final image. `patches/controller-gate2.json` is here so you can see the earlier experiment. You don't need to apply both.
 
 ## Receiver 1.3.5
 
@@ -49,18 +49,18 @@ There are 21 differing application bytes across the two blocks. Rebuilding the d
 | Stock decoded application | `bf2b2b0965d6bfe11a4059be81a0acea1436dc662b0fd2f580bbf10634a66cca` |
 | Final decoded application | `8242f0737f45c50755f243d62eff008311ece6a9be0b863aab63d2cea60a9449` |
 
-## What the patcher verifies
+## How I checked the files
 
 The XOR manifests describe every changed byte in the complete packages, including the checksums. The patcher checks the input's full SHA-256 and length, validates span bounds/order, applies the delta in memory and verifies the full result hash before creating a new file. The same delta reverses the exact modified image back into its stock source.
 
-The modified packages were independently decoded again and their nested CRCs checked. The unchanged stock packages also round-tripped byte for byte. GameSir's installed vendor file validator accepted the target/version and CRCs before the hardware updates.
+I decoded the modified packages again and checked the nested CRCs. I also rebuilt the stock packages and compared them byte for byte with the originals. GameSir's file checker accepted the targets, versions and CRCs before the hardware updates.
 
-That file acceptance isn't a guarantee for other units. A matching file hash also isn't a readback of running flash. We didn't dump the entire controller or receiver flash, pairing NVM or bootloader.
+Those checks tell you what's in the file. They can't guarantee a flash will work on another unit or tell you exactly what's running on yours. I didn't dump the full flash, pairing NVM or bootloader from either device.
 
-## Identifiers and model protection
+## What Windows and Connect still see
 
 The reported versions remain controller 2.2.9 and receiver 1.3.5. USB identities remain `3537:10C5` for wired XInput, `3537:10C6` for receiver XInput and `3537:10B8` for native HID.
 
-We didn't disable target/model checks, change the USB PID, or edit the installed GameSir application. `_No_Key` package names don't establish that arbitrary images are accepted. The published patches require the exact `_Key` sources above.
+I left the model and target checks, USB PID and installed GameSir app alone. These patches require the exact `_Key` files above. The `_No_Key` name on another file doesn't mean a device will accept arbitrary images.
 
-The base packages came from GameSir Connect 1.16.7. These are not claimed to be GameSir's separate tournament firmware. Reported version equality alone cannot prove two different package variants contain the same code.
+I got the originals from GameSir Connect 1.16.7. I can't identify them as GameSir's separate tournament firmware. Two packages can report the same version and still contain different code.
