@@ -64,6 +64,19 @@
       "crc32": "ba492fa6",
       "connectCrc": "52c9--45b6d05a",
       "parsed": true
+    },
+    "untested Key": {
+      "sha256": "26e68401108aab40a32f3c4d50f94906c207a55a24e98b4cfce33db44a2973ce",
+      "size": 2192704,
+      "fileLoad": 0,
+      "metadata": 0,
+      "checksums": 0,
+      "pid": "GS_G7_Pro_CE_DV",
+      "version": "2.42",
+      "crc16": "0da5",
+      "crc32": "bcf0b14e",
+      "connectCrc": "da5--430f4eb2",
+      "parsed": true
     }
   },
   "receiver": {
@@ -130,6 +143,32 @@
       "crc16": "ec4f",
       "crc32": "42ffa518",
       "connectCrc": "-13b1-42ffa518",
+      "parsed": true
+    },
+    "queue3 Key": {
+      "sha256": "952bcd8c01976f17f67a0ed92cdd236b547f020a5391601b18b4626b17f67d30",
+      "size": 1481440,
+      "fileLoad": 0,
+      "metadata": 0,
+      "checksums": 0,
+      "pid": "GS_G7_Pro_CE_DG",
+      "version": "1.42",
+      "crc16": "2e4c",
+      "crc32": "fccf2591",
+      "connectCrc": "2e4c--330da6f",
+      "parsed": true
+    },
+    "untested Key": {
+      "sha256": "4056b0e64fce498558564fb0257999f611f5b7a891e1469cccf394003b0caf2e",
+      "size": 1481440,
+      "fileLoad": 0,
+      "metadata": 0,
+      "checksums": 0,
+      "pid": "GS_G7_Pro_CE_DG",
+      "version": "1.42",
+      "crc16": "2e4c",
+      "crc32": "fccf2591",
+      "connectCrc": "2e4c--330da6f",
       "parsed": true
     }
   }

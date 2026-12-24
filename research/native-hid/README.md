@@ -7,9 +7,9 @@ On my G7 Pro 8K PC/Aimlabs controller, native HID now produces about 4,000 fresh
 These results are from one controller and one receiver, tested on October 21, 2026. I'd like other people to review the changes. I don't have enough testing to call this safe for everyone's hardware.
 
 > [!WARNING]
-> [Studio Ready with the four firmware files](../../README.md) is experimental. Flashing can disable a device. The CLI rollback was tested on one pair. Studio’s write flow was simulated.
+> [Studio 0.5 Ready with firmware](../../README.md) is experimental. Flashing can disable a device. The CLI rollback was tested on one pair. Studio’s write flow was simulated.
 
-**December 24 update.** The results below apply to patched 2.2.9 and 1.3.5. [PandaPro8K Studio](studio/README.md) can measure native HID input and check GameSir Connect packages on Windows. The [2.4.2 and 1.4.2 port](studio/PORT.md) is an offline experiment for the No_Key files only. Connect used Key files on the test pair. Do not flash the research files or use the older flashing guide for these versions.
+**Studio 0.5** uses verified Key packages for controller 2.4.2 and receiver 1.4.2. See the [guided installer and rollback instructions](studio/README.md). The measurements and command-line instructions below cover the older 2.2.9 and 1.3.5 pair. The [No_Key experiment](studio/PORT.md) is separate. Never flash those research exports.
 
 ## What we measured
 

@@ -10,6 +10,19 @@ const components = {
   receiver: { target: 'GS_G7_Pro_CE_DG', version: '1.35', dualBackup: 0 },
 };
 const dllHash = '7e2ac7c2bed6266a391c830699763706d4d5628ce1676cfc31dd763b8d3c7e78';
+// Finished owner-supplied images only. These are separate from the No_Key research exports.
+const candidates = {
+  controller: {
+    version: '2.42', size: 2192704,
+    source_sha256: 'df349e29366f13a6d2e6d366cd9d6fcf14d80f4b902f31e878564eaf11e07466',
+    result_sha256: '26e68401108aab40a32f3c4d50f94906c207a55a24e98b4cfce33db44a2973ce',
+  },
+  receiver: {
+    version: '1.42', size: 1481440,
+    source_sha256: '1e9948c8d84e4235f36cb5f6a5c12e337a05b9e4fe523577ae782b7f49887a9f',
+    result_sha256: '4056b0e64fce498558564fb0257999f611f5b7a891e1469cccf394003b0caf2e',
+  },
+};
 
 const checkRecovery = String.raw`
 $ErrorActionPreference = 'Stop'
@@ -62,6 +75,29 @@ function cString(buffer) {
 
 function main() {
   const [component, drive, patchedPath, stockPath, ...options] = process.argv.slice(2);
+  const stock = options[0] === '--stock';
+  if (stock) options.shift();
+  const candidate = options[0] === '--candidate';
+  const queue3 = candidate && options[1] === '--queue3';
+  if (stock && queue3) throw new Error('Stock and Queue3 are separate images.');
+  let source;
+  let allowUntested = false;
+  if (candidate || stock) {
+    if (candidate) options.shift();
+    if (queue3) {
+      if (component !== 'receiver') throw new Error('Queue3 is receiver-only.');
+      options.shift();
+    }
+    if (options[0] === '--from-version') {
+      options.shift();
+      source = options.shift();
+      if (!/^\d\.\d\.\d$/.test(source || '')) throw new Error('Missing checked source version.');
+      if (options[0] === '--allow-untested') {
+        options.shift();
+        allowUntested = true;
+      }
+    }
+  }
   const rollback = options[0] === '--rollback-from';
   const remaining = options.slice(rollback ? 2 : 0);
   const expected = remaining[0] === '--expect-device' ? remaining[1] : undefined;
@@ -70,6 +106,10 @@ function main() {
   }
   const [action, ...extra] = remaining.slice(expected ? 2 : 0);
   const inspect = action === '--inspect' && !rollback && !expected;
+  if (queue3 && !inspect && source !== '1.4.2') throw new Error('Queue3 requires receiver 1.4.2.');
+  if ((candidate || stock) && (rollback || (inspect ? source !== undefined : !(expected && source && action === '--write')))) {
+    throw new Error('Experimental installs require an exact version and a fresh Studio check.');
+  }
   if (!Object.prototype.hasOwnProperty.call(components, component) || !/^[D-Z]$/.test(drive || '') ||
       !patchedPath || !stockPath || (action !== undefined && action !== '--write' && !inspect) || extra.length) {
     throw new Error('Usage: flash_firmware.js <controller|receiver> <drive letter> <patched.ufw> <stock.ufw> [--rollback-from X.Y.Z] [--write]');
@@ -79,8 +119,19 @@ function main() {
     throw new Error('Run this script with the 32-bit GameSir Connect executable in Node mode. See the flashing guide.');
   }
 
-  const { target, version, dualBackup } = components[component];
-  let installed = version;
+  const { target, version: baseline, dualBackup } = components[component];
+  const version = candidate ? candidates[component].version : baseline;
+  let installed = source ? source.slice(0, 3) + source[4] : version;
+  const known = [baseline, candidates[component].version];
+  // Fixed-width vendor versions sort in firmware order. Zero is not a usable reading.
+  const untestedUpgrade = current => candidate && !stock && !queue3 && !known.includes(current) &&
+    /^\d\.\d\d$/.test(current) && current > '0.00' && current < version;
+  if ((candidate || stock) && !known.includes(installed) && !untestedUpgrade(installed)) {
+    throw new Error('Unsupported source version.');
+  }
+  if (allowUntested !== untestedUpgrade(installed)) {
+    throw new Error('Untested upgrade confirmation does not match the checked version.');
+  }
   if (rollback) {
     const match = /^([12])\.(\d)\.(\d)$/.exec(options[1] || '');
     if (!match || match[1] !== version[0] || Number(match[2] + match[3]) <= Number(version.slice(2))) {
@@ -88,10 +139,19 @@ function main() {
     }
     installed = match[1] + '.' + match[2] + match[3];
   }
-  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'patches', `${component}.json`), 'utf8'));
+  const manifest = candidate ? candidates[component] :
+    JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'patches', `${component}.json`), 'utf8'));
   const firmware = fs.readFileSync(patchedPath);
-  if (firmware.length !== manifest.size || sha256(firmware) !== manifest.result_sha256) {
-    throw new Error('The patched package does not match the tested image for this component.');
+  const stockHash = candidate ? candidates[component].source_sha256 : {
+    controller: '4d2982df76d92f0ef7564a98005c8b01c25e0c9d1f995becbe1afe72e55882c4',
+    receiver: '439e185b5e4dc3cf62e359aca82775a878bae9af7a05ce0c904588561c6d262a',
+  }[component];
+  if (stock && (stockPath !== patchedPath || manifest.source_sha256 !== stockHash)) {
+    throw new Error('Restore requires the exact original GameSir Key package.');
+  }
+  const resultHash = stock ? stockHash : queue3 ? '952bcd8c01976f17f67a0ed92cdd236b547f020a5391601b18b4626b17f67d30' : manifest.result_sha256;
+  if (firmware.length !== manifest.size || sha256(firmware) !== resultHash) {
+    throw new Error('The package does not match the selected image for this component.');
   }
   if (sha256(fs.readFileSync(stockPath)) !== manifest.source_sha256) {
     throw new Error('The saved stock package does not match the source image for this component.');
@@ -115,7 +175,7 @@ function main() {
     JL_upgradeDevice: ['int', ['char', 'bool', 'bool', 'pointer']],
   });
 
-  requireSuccess(dll.JL_loadUfwData(firmware, firmware.length), 'Loading the patched package');
+  requireSuccess(dll.JL_loadUfwData(firmware, firmware.length), 'Loading the selected package');
   const fileTarget = Buffer.alloc(16);
   const fileVendor = Buffer.alloc(4);
   requireSuccess(dll.JL_getUfwPidVid(fileTarget, fileTarget.length, fileVendor, fileVendor.length), 'Checking the package target');
@@ -137,8 +197,10 @@ function main() {
     requireSuccess(dll.JL_queryDeviceDesc(driveCode, description, description.length), 'Reading the recovery description');
     if (inspect) {
       const current = cString(deviceVersion);
-      if (!/^[12]\.\d\d$/.test(current) || current[0] !== version[0] || current < version) {
-        throw new Error('Unknown or older source version. Installation stopped.');
+      if (queue3 && current !== '1.42') throw new Error('Queue3 requires receiver 1.4.2. For older versions, install Standard first.');
+      if (candidate || stock ? !known.includes(current) && !untestedUpgrade(current) :
+          (!/^[12]\.\d\d$/.test(current) || current[0] !== version[0] || current < version)) {
+        throw new Error(`Unsupported starting version ${current || '(missing)'} for this image. Installation stopped.`);
       }
       installed = current;
     }
@@ -149,9 +211,10 @@ function main() {
   }
   checkDevice();
   if (inspect) {
-    console.log('PANDA_CHECK ' + JSON.stringify({target, installed, version, identity: sha256(recovery)}));
+    console.log('PANDA_CHECK ' + JSON.stringify({target, installed, version, identity: sha256(recovery),
+      image: resultHash, stock}));
   }
-  console.log(`Verified ${target} on ${drive}: installed ${installed}, destination ${version}, exact patched and stock packages.`);
+  console.log(`Verified ${target} on ${drive}: installed ${installed}, destination ${version}, ${stock ? 'GameSir original' : 'native HID'}, SHA-256 ${resultHash}.`);
   if (action !== '--write') {
     console.log('Preflight complete. No firmware was written.');
     return;

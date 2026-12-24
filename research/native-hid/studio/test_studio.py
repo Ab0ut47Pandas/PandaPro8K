@@ -150,7 +150,12 @@ class FileChecks(unittest.TestCase):
                 self.assertEqual(row["pid"], "GS_G7_Pro_CE_" + code)
                 self.assertNotIn(row["sha256"], digests)
                 digests.add(row["sha256"])
-        self.assertEqual(len(digests), 10)
+        self.assertEqual(len(digests), 13)
+        self.assertNotIn("queue3 Key", catalog["controller"])
+        q = catalog["receiver"]["queue3 Key"]
+        self.assertEqual(q["sha256"], "952bcd8c01976f17f67a0ed92cdd236b547f020a5391601b18b4626b17f67d30")
+        self.assertEqual((q["size"], q["version"], q["fileLoad"], q["metadata"], q["checksums"]),
+                         (1481440, "1.42", 0, 0, 0))
         f = self.folder / "unknown.ufw"
         f.write_bytes(bytes(100))
         self.assertIsNone(fw.identify(f))

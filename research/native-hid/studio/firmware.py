@@ -129,11 +129,12 @@ EVIDENCE = {
 
 def report(version, files, logs, runs):
     """Limit report content to structured diagnostics. No paths or raw logs."""
-    lines = ["PandaPro8K Studio 0.4  /  G7 Pro 8K PC", "",
+    lines = ["PandaPro8K Studio 0.5  /  G7 Pro 8K PC", "",
              f"Connect version at scan    {version or 'Unknown'}",
              "Check scope    Local files and past updates on this PC",
-             "Install HID supports the tested 2.2.9 and 1.3.5 destinations only.",
-             "The experimental port covers No_Key only. Do not flash research files.",
+             "Install HID    2.4.2 + 1.4.2    /    Queue3 for receiver 1.4.2 only",
+             "Rollback only    2.2.9 + 1.3.5 via Backup & restore",
+             "Research exports are No_Key only. Do not flash research files.",
              "Past updates may be from another unit. File hashes cannot identify installed firmware."]
     for kind, (_, target, *_) in TARGETS.items():
         lines.extend(["", f"{kind.title()}  /  researched version {target}"])
@@ -143,7 +144,7 @@ def report(version, files, logs, runs):
             if "readback" in event:
                 lines.append(f"Recorded version after update    {event['readback']}")
             if event["variant"] == "Key":
-                lines.append("The logged package variant has no port for this target.")
+                lines.append("Connect history alone cannot verify a patch.")
         else:
             lines.append("Connect history    Unknown")
         for variant in ("Key", "No_Key"):

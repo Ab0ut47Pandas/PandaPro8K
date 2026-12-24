@@ -1,6 +1,7 @@
 param(
     [string]$Python = "python",
-    [string]$Name = "PandaPro8K-Studio-v0.4-preview-win-x64"
+    [string]$Name = "PandaPro8K-Studio-v0.5-preview-win-x64",
+    [switch]$FolderOnly
 )
 $ErrorActionPreference = "Stop"
 if ($Name -notmatch '^[A-Za-z0-9][A-Za-z0-9_.-]*$') { throw "Invalid output name" }
@@ -39,5 +40,9 @@ Copy-Item -LiteralPath "$runtime\tcl\tk8.6\license.terms" -Destination "$dist\Tk
 Copy-Item -LiteralPath $copying -Destination "$dist\PyInstaller-license.txt"
 $hash = (Get-FileHash -LiteralPath "$dist\$exe.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
 "$hash  $exe.exe" | Set-Content -LiteralPath "$dist\SHA256SUMS.txt" -Encoding ascii
-Compress-Archive -LiteralPath $dist -DestinationPath $zip -CompressionLevel Optimal
-Get-FileHash -LiteralPath $zip
+if ($FolderOnly) {
+    Get-FileHash -LiteralPath "$dist\$exe.exe"
+} else {
+    Compress-Archive -LiteralPath $dist -DestinationPath $zip -CompressionLevel Optimal
+    Get-FileHash -LiteralPath $zip
+}

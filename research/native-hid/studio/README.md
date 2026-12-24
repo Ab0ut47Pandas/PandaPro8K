@@ -1,38 +1,63 @@
-# PandaPro8K Studio 0.4 Ready · Experimental
+# PandaPro8K Studio 0.5 · Controller 2.4.2 and receiver 1.4.2
 
-[Download Ready for Windows x64 with firmware](https://github.com/Ab0ut47Pandas/PandaPro8K/releases/download/studio-v0.4.0/PandaPro8K-Studio-v0.4-Ready-win-x64.zip)
+**GameSir G7 Pro 8K PC Aimlabs Edition · Windows x64 · Experimental release**
 
-Windows x64 • GameSir G7 Pro 8K PC Aimlabs • Independent, unsigned preview
+> [!WARNING]
+> Experimental firmware can disable a device if a write fails. Recovery after an interrupted write is unproven. Save your settings before proceeding. Cancel every Windows format prompt and never copy files onto a recovery drive.
 
-## Install HID or roll back
+Download the [Windows Ready ZIP](https://github.com/Ab0ut47Pandas/PandaPro8K/releases/tag/studio-v0.5.0) and extract everything. Keep the Firmware folder beside **PandaPro8K-Studio.exe**. Open the executable and select **Preview steps** to read the guide. To measure your current setup without flashing, choose **Test inputs only**. If your controller already works, you can leave it alone.
 
-**Experimental firmware. An incompatible or interrupted write can leave a controller or receiver unusable.** This has been tested on one pair. Save your settings before recovery. Cancel any Windows format prompt. Keep the PC powered and awake, and never disconnect during a write.
+## Pick the right firmware
 
-Extract the entire ZIP and open **PandaPro8K-Studio.exe**. The **Ready** edition includes both old stock packages and both tested patched images in the adjacent Firmware folder. Keep that folder next to the EXE. A locally built **preview** ZIP needs the originals from your own GameSir Connect 1.16.7 installation or backup. Neither edition requires a separate Python install.
-
-| Component | Tested rollback | Exact original | Patched file |
+| Choice | Controller | Wireless receiver | When to choose it |
 | --- | --- | --- | --- |
-| Controller | 2.4.2 → 2.2.9 | GS_G7_Pro_CE_DV_V229_Key.ufw | controller-native-4k.ufw |
-| Wireless receiver | 1.4.2 → 1.3.5 | GS_G7_Pro_CE_DG_V135_Key.ufw | receiver-native-4k.ufw |
+| Standard | 2.4.2 | 1.4.2 | Newer native HID pair. Also restores standard patched 1.4.2 after Queue3. |
+| Queue3 | No controller write | 1.4.2 only | Optional queue experiment for a receiver already on 1.4.2 with a patched 2.4.2 controller. |
 
-The older stock files stay on the PC for verification. Studio writes the patched destination directly. No intermediate stock flash is necessary. If the controller already works, choose **Test inputs** and skip installation. Version labels alone cannot distinguish patched from original firmware.
+**Standard** accepts any valid older firmware or the same version on the exact matching component. The controller target is 2.4.2 and the receiver target is 1.4.2. The upgrades from controller 2.2.9 and receiver 1.3.5 were tested on one pair. Other older starting versions get a warning on the review screen and in the final confirmation. A missing, malformed, all-zero or newer version blocks the install. A model mismatch or failed recovery check always stops the update.
 
-1. Use the standard Windows installation of GameSir Connect with the tested updater DLL (verified with 1.17.12). Close Connect completely. Studio uses its updater locally. No GameSir software is included beyond the four firmware images in the Ready edition.
-2. In **Install HID**, select **Controller**. Look for **Original + patch verified**. If missing, use **Choose original** and **Build copy** before entering recovery. Building creates a new folder with an untouched original, verified patched file and hashes. It does not change the hardware.
-3. Unplug the receiver and other GameSir devices. With the controller off, hold **GameSir logo + Menu** while connecting USB for five seconds. Release. Choose **Check device**. Studio reads the recovery drive and reported version, then checks the model, both images and updater. No write happens during this step.
-4. Check the direction of the change. Only proceed if you accept the risk. Select **Roll back** or **Install HID** and explicitly confirm. A check expires after two minutes. Studio repeats the checks before writing. Leave everything connected and wait for the result. On any error, stop and choose **Open logs**. Never force a version or retry blindly.
-5. After success, confirm normal boot, use **GameSir logo + A** until yellow, then **Test inputs**. Verify both sticks, triggers and all four extra buttons over USB before doing anything to the receiver. Wired-only users can stop here.
-6. For wireless, disconnect the controller and turn it off. Select **Wireless receiver**. Verify its files, then hold the receiver pairing button while inserting it and release when detected. Repeat the check and confirmation. After success, wake the controller wirelessly and test yellow HID again.
+**Before accepting an untested upgrade**, decide whether you need the exact starting version again. Studio has no verified original for that version and cannot restore it. It still saves the destination's verified GameSir original and patch. Choose **No** to stop without writing.
 
-The tested destinations are fixed. The tool also recognizes same-version installs and newer X.Y.Z source labels with single digits in the same family. Other starting versions, future bootloaders, returning to stock and interrupted-write recovery are unverified. A successful preflight cannot guarantee a successful flash.
+For Queue3 on an older receiver, install Standard 1.4.2 first and verify it before selecting Queue3. Both report receiver 1.4.2. The version alone cannot identify the installed patch. Check the selected filename and SHA-256 before writing.
 
-The original rollback used the command-line helper. After reboot we measured 3,999.6 stick changes/s wired and 3,976.4 wireless during active motion. This GUI uses that helper with automatic version detection and a second identity check. Its write flow was tested in simulation. No additional physical flash was performed from this preview.
+The Ready ZIP retains the original filenames, including the UNTESTED suffix. Standard and Queue3 use the matching original and finished Key image in `Firmware/UNTESTED`. Choose **Locate files** to select another folder containing both exact files. Missing files block the install. Studio never substitutes an older build.
 
-**Research** is separate. The 2.4.2 and 1.4.2 No_Key research files are untested and cannot be selected for installation. This release has one tested 4K preset. It does not enable 8K fresh stick updates or change the startup mode.
+Controller 2.2.9 and receiver 1.3.5 are available only through **Backup & restore**. Choose the rollback version and **Save packages** to preserve the files from `Firmware`. If you have only the original Key file from Connect 1.16.7, use **Locate originals** and then **Build HID rollback copy** to prepare a verified fallback. All file checks happen locally.
+
+## Back up and restore firmware
+
+**What gets saved.** Studio saves verified GameSir Key packages and available known patches on the PC. The updater reports the model and version but provides no supported way to export the running firmware. Stock, Native HID and Queue3 can all report the same version. A saved package does not establish which one is installed. These backups exclude settings, calibration, pairing information and device-specific storage.
+
+1. Open **Install HID → Backup & restore**. Choose **Controller** or **Wireless receiver** and the version to preserve. If Studio sees a live native HID connection, it marks the detected version. Otherwise check your original version record.
+2. Choose **Save packages**. Studio checks the local catalog, bundled files and installed Connect packages. If the original is missing, use **Locate originals** to select the folder with the exact Key package in its original filename. Use **Open backups** to copy the saved folders to a second drive. Originals stay separate by component and version under `%LOCALAPPDATA%\PandaPro8K\Studio\Backups`.
+3. For an automatic backup, **Check device** reads the starting version in recovery. Studio always saves the destination and its original. For a listed starting version it also saves that version's original and available patches. Missing or invalid required files block writing. Only an unlisted older version on a Standard upgrade can proceed without a starting package, after the warning above. Studio verifies the copies again before the write. Each successful check records the reported version, whether its original was saved and the package hashes in the Logs folder. Existing backups are never overwritten.
+4. To remove the patch, return to **Backup & restore**, choose the component and its original version, then **Restore original** on the **GameSir original** row. To return to a saved custom image, select **Restore HID** or **Restore Queue3**. Only **Restore original** selects stock firmware.
+5. Follow the preparation and recovery screens. Check the displayed version direction, variant, model, drive and file hash. Confirm only if they match the device you intend to change. Perform controller and receiver restores separately. After a successful stock restore, verify normal boot, reported version, controls, profiles and wireless pairing.
+
+Stock restoration uses the same identity and safety checks as a guided install. The supported starting versions for stock restoration are 2.2.9 and 2.4.2 on the controller, or 1.3.5 and 1.4.2 on the receiver. Queue3 requires receiver 1.4.2. Restoration has been simulated. No physical stock restore or recovery from an interrupted write has been demonstrated.
+
+## Follow the five screens
+
+1. **Choose firmware.** Select one component and use **Preview steps** to read the whole sequence without entering recovery. Start with the controller if you need both. Studio checks the original and patched files against the catalog. Keep your rollback files available.
+2. **Prepare.** Note your versions and save settings. Install the supported GameSir Connect runtime (tested with 1.17.12), then fully exit Connect from the system tray. Turn the controller off using the middle switch position. Disconnect its USB cable, the receiver and other GameSir devices. Check each item and select **Check setup**. The app checks files, the updater and USB connections.
+3. **Enter recovery.** Follow only the row for your chosen device below. Cancel any format prompt. Studio watches for a BR27 drive. Select **Check device** for a read-only check of the recovery mapping, model, version and package. A drive letter by itself cannot establish identity.
+4. **Review & write.** Check the component, drive, version direction, filename and hash. A check lasts two minutes and expires when you leave the review. Choose **Install** or **Roll back** and explicitly confirm to write only that component. Studio verifies the device and files again. The moving bar indicates activity without estimating a percentage. Leave Studio open, the device connected and the PC awake until the updater reports its result.
+5. **Verify inputs.** After success, reconnect normally. Open Steam, hold **Home + A** until yellow and wait for live input. Follow the prompt under the eight boxes. Circle both sticks, fully press and release the long-travel triggers, then press each extra button separately. The guide shows the next missing control. Reconnecting resets this check. Once all eight are green, open **Steam → Settings → Controller → Test Device Inputs → Begin Test**. Confirm L4, R4, L5 and R5 register separately. Use **Open input monitor** to inspect exact values. Wired users can finish here. For wireless, choose **Set up receiver** after testing the controller. The receiver always has a separate check and confirmation.
+
+| Device | Enter recovery | After a successful write |
+| --- | --- | --- |
+| Controller | Keep the receiver unplugged. Hold **Home (GameSir logo) + Menu** while connecting a USB data cable. Hold about five seconds, then release. | Reconnect by USB without holding buttons. Test wired HID first. |
+| Receiver | Keep the controller off and its cable unplugged. Hold the **receiver pairing button** as you insert the receiver. Release when Windows detects it. | Keep the receiver plugged in. Select receiver mode on the controller and press Home. Check Steam paddle bindings and a cold reconnect. |
+
+**If a check fails**, fix the reported problem before checking again. If the updater cannot confirm a write, stop and use **Open logs**. Keep the device connected while checking its state. Never force a version, format the drive or retry blindly. Logs are in `%LOCALAPPDATA%\PandaPro8K\Studio\Logs`.
+
+The Key images were tried on one physical pair. The guided interface was tested with simulated updates. On that pair, the median close-range repeat rate was 0.667% on standard 1.4.2 and 0.642% on Queue3 across three runs each. Median gaps longer than 1 ms rose from 19 to 26 per ten seconds. The results do not establish a clear Queue3 improvement. Recovery and compatibility with other units remain uncertain.
+
+**Research** is separate. Do not install No_Key research exports. Studio targets roughly 4,000 fresh stick changes per second during motion. It does not change the startup mode.
 
 ## Check the controller
 
-1. Extract the ZIP and open **PandaPro8K-Studio.exe**. This is an unsigned preview.
+1. Open **PandaPro8K-Studio.exe**. This is an unsigned community build.
 2. Start Steam. Press **GameSir logo + A** until the logo is yellow. If Studio shows **Receiver idle**, wake the controller with the logo button.
 3. In **Input monitor**, confirm the connection at the top. Unplug the receiver when testing USB. Use one controller at a time. The app waits for the native stream that Steam or SDL activates.
 4. Choose **Start 10 s test**. You have a minute to pick up the controller. Circle both sticks at full travel. Studio waits for movement and allows one second to get going. Keep circling until the countdown ends. During the countdown press L4, R4, L5 and R5 individually and squeeze both triggers. Green buttons are held. Blue buttons have registered during this connection. The test counts a button press only if it starts during the run.
@@ -56,7 +81,7 @@ To inspect the experimental port, select one or both matching **No_Key** entries
 
 **Success + readback** requires a matching package name and internal model/version, a successful device query, an update for the same model, return code zero and a matching firmware version in a new G7 session on the expected connection within 60 seconds. Partial logs can only show part of this sequence. A different unit could have been connected since the update. The app never forces recovery to check the variant.
 
-**Identify file** hashes a single local file. The offline catalog includes the two stock Key variants from 2.2.9 and 1.3.5, their previously tested patches, the four stock variants from 2.4.2 and 1.4.2 and the two experimental No_Key copies. A renamed file still matches its original content. An unknown file remains unrecognized. No vendor DLL runs inside Studio.
+**Identify file** hashes a single local file. The offline catalog includes the two stock Key variants from 2.2.9 and 1.3.5, their previously tested patches, the four stock variants from 2.4.2 and 1.4.2, two experimental No_Key copies, the two standard Key patches and Queue3. A renamed file still matches its original content. An unknown file remains unrecognized. No vendor DLL runs inside Studio.
 
 ## What we verified
 
@@ -69,11 +94,11 @@ Stock controller 2.4.2 and receiver 1.4.2 with Steam running in native HID mode
 | Receiver | 4,000 Hz | Full | 1 ms | 1,000.1 | 100.0 |
 | Receiver | 8,000 Hz | Full | 1 ms | 999.2 | 100.1 |
 
-Profile 1 held the 4,000 Hz setting. For each 8,000 Hz run, Connect confirmed profile 2 in XInput before switching to yellow HID. The active profile was unverified in yellow mode. The saved profiles also differ in other settings. The previous patched pair (2.2.9 and 1.3.5) recorded 3,999.9 stick changes/s wired and 3,983.3 wireless. The new experimental port is untested on hardware.
+Profile 1 held the 4,000 Hz setting. For each 8,000 Hz run, Connect confirmed profile 2 in XInput before switching to yellow HID. The active profile was unverified in yellow mode. The saved profiles also differ in other settings. The previous patched pair (2.2.9 and 1.3.5) recorded 3,999.9 stick changes/s wired and 3,983.3 wireless.
 
 These are ten-second motion windows on one PC/Aimlabs pair. Both stock connections exposed four extra buttons independently. Vibration was felt on each using SDL. Those results do not validate the port.
 
-The controller edits lower the radio comparison threshold from 10 to 2 and remove the extra count check on wired native reports. The receiver edits change the rate clamp and copy four signed stick axes from the same buffer used by its XInput report builder. The newer experimental port still needs hardware testing.
+The controller edits lower the radio comparison threshold from 10 to 2 and remove the extra count check on wired native reports. The receiver edits change the rate clamp and copy four signed stick axes from the same buffer used by its XInput report builder.
 
 ## Run from source
 
@@ -81,6 +106,6 @@ For the repository checkout use Python 3.13 x64 with Tk on Windows. From this fo
 
 Set `PANDA_REFERENCE_CAPTURES` to the folder containing the seven native HID JSON files from the [October 21 release](https://github.com/Ab0ut47Pandas/PandaPro8K/releases/tag/native-hid-research-2026-10-21) to replay the old measurements. The test accepts the original or published SHA-256 in the capture index and checks every one-second count against the corresponding summary. These tests never access controller hardware.
 
-For packaging use a virtual environment with PyInstaller 6.22.3. Run `.\build.ps1 -Python .\.venv\Scripts\python.exe` from this folder. The ZIP contains the app and notices. The base build bundles local delta manifests and the project helper. It excludes vendor firmware and updater DLLs.
+For packaging use a virtual environment with PyInstaller 6.22.3. Run `.\build.ps1 -Python .\.venv\Scripts\python.exe` from this folder. Use `-FolderOnly` to skip ZIP creation. The ZIP contains the app and notices. The base build bundles local delta manifests and the project helper. It excludes vendor firmware and updater DLLs.
 
-Independent project. GameSir has not approved this preview.
+Independent project. GameSir has not approved this release.

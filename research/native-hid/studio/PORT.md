@@ -1,5 +1,7 @@
 # G7 Pro 8K PC controller 2.4.2 and receiver 1.4.2
 
+> This page records an earlier No_Key study. For the later Key packages and hardware results, see the [Studio 0.5 guide](README.md).
+
 **Offline evidence only, December 24, 2026. No hardware writes.** GameSir Connect 1.17.12 shipped two variants per device. The signed installer's embedded files matched this PC's package folder. The Connect log for the actual pair recorded Key files for both components. This experiment covers only the separate No_Key variants. The common version number, USB revision and file length cannot establish interchangeability. Do not use the older flashing instructions for these files.
 
 ## What changed since the working build

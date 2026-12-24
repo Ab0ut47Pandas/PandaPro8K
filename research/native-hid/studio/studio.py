@@ -61,7 +61,7 @@ class Stick:
 class Studio:
     def __init__(self, root, reader):
         self.root, self.reader = root, reader
-        root.title("PandaPro8K Studio 0.4")
+        root.title("PandaPro8K Studio 0.5  ·  2.4.2 / 1.4.2")
         root.configure(bg=BG)
         root.geometry("968x708" if root.winfo_screenheight() >= 800 else "948x650")
         root.minsize(920, 650)
@@ -89,7 +89,7 @@ class Studio:
         logo.create_line(7, 20, 12, 20, 16, 11, 21, 27, 25, 17, 31, 17, width=3, fill=DARK)
         label(header, "PandaPro8K", 23, FG, True).pack(side="left")
         label(header, " Studio", 23, MUTED).pack(side="left")
-        badge(header, "PREVIEW   /   0.4").pack(side="right")
+        badge(header, "EXPERIMENTAL   /   0.5").pack(side="right")
         label(header, "GameSir G7 Pro 8K PC", 14, MUTED).pack(side="right", padx=15)
         nav = box(root)
         nav.pack(fill="x", padx=26, pady=(5, 0))
@@ -122,6 +122,8 @@ class Studio:
     def switch(self, index):
         if self.installer.busy:
             return
+        if index != 1 and self.installer.checked:
+            self.installer.recovery("You left the review. Check the device again before writing.")
         for i, (tab, line) in enumerate(self.modes):
             tab.configure(fg=GREEN if i == index else MUTED)
             line.configure(bg=GREEN if i == index else BG)
@@ -342,7 +344,7 @@ class Studio:
             self.select[kind].set(False)
             self.checks[kind].configure(state="normal" if files["No_Key"] == "Verified" else "disabled")
         key = any(e["variant"] == "Key" for e in logs.values())
-        self.warning.configure(text="Key firmware in Connect history   /   No matching Key port for these versions" if key
+        self.warning.configure(text="Key firmware in Connect history   /   No_Key exports are for research only" if key
                                else "Experimental No_Key port   /   Hardware compatibility unknown")
         self.show_report()
         self.selection()
@@ -471,7 +473,13 @@ class Studio:
             help_text = "Move both sticks continuously to measure fresh input."
         else:
             desc, help_text = monitor.waiting(self.paths, s["status"])
-        self.connection.configure(text=desc, fg=GREEN if live else AMBER)
+        self.installer.observe(s)
+        guide = self.installer
+        phase = guide.stage if self.pages[1].winfo_ismapped() else ""
+        notice = {"setup": "Checking setup…", "inspect": "Checking recovery…",
+                  "write": "Writing   ·   Stay connected", "failed": "Write unconfirmed",
+                  "review": "Recovery verified", "recovery": "Waiting for device check"}.get(phase)
+        self.connection.configure(text=notice or desc, fg=BLUE if notice else GREEN if live else AMBER)
         elapsed = 0
         if self.start:
             try:

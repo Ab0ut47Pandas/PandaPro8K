@@ -2,7 +2,11 @@
 
 Keep an untouched copy of both stock packages before doing anything with the hardware. The controller and receiver have different targets and different files. A regular G7 Pro is not the G7 Pro 8K PC target used here.
 
-The patches require these exact stock sources:
+For **Studio 0.5**, read the [package backup and restore instructions](../studio/README.md) first. Standard targets controller 2.4.2 and receiver 1.4.2. The app cannot extract the installed firmware. A starting version outside its catalog has no exact rollback package in Studio.
+
+## Earlier 2.2.9 and 1.3.5 packages
+
+The earlier patches require these exact stock sources.
 
 - Controller: `GS_G7_Pro_CE_DV_V229_Key.ufw`, SHA-256 `4d2982df76d92f0ef7564a98005c8b01c25e0c9d1f995becbe1afe72e55882c4`.
 - Receiver: `GS_G7_Pro_CE_DG_V135_Key.ufw`, SHA-256 `439e185b5e4dc3cf62e359aca82775a878bae9af7a05ce0c904588561c6d262a`.
